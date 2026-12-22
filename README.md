@@ -79,7 +79,7 @@ bun test && bun run build:production
 bun run deploy --dry-run
 ```
 
-For [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/), connect the repository, select `main`, set the build command to `bun test && bun run build:production`, and the deploy command to `bun run deploy`. Only the static files in `dist/` ship to the Worker.
+[Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) watches `main`. On each push, Cloudflare runs `bun test && bun run build:production`, then `bun run deploy` publishes only the static files in `dist/` to [booked.christianrotzoll.com](https://booked.christianrotzoll.com/).
 
 ## License
 
