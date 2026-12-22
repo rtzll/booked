@@ -1,0 +1,249 @@
+/* The day grid is drawn at twice its typical display size. Pin the
+   small-text optical design even when rasterizing at export resolution. */
+@font-face {
+  font-family: "Calendar Text";
+  src: url("@fontsource-variable/google-sans/files/google-sans-latin-standard-normal.woff2") format("woff2");
+  font-weight: 400 700;
+  font-variation-settings: "opsz" 17;
+  font-display: swap;
+}
+:root {
+  font: 14px "Google Sans Variable", system-ui, sans-serif;
+  color: #1b1c20;
+  background: #f8fafd;
+  --blue: #0b57d0;
+  --muted: #444746;
+  --border: #171e301a;
+  -webkit-font-smoothing: antialiased;
+  accent-color: var(--blue);
+}
+* { box-sizing: border-box }
+body, h1, h2 { margin: 0 }
+.opening {
+  display: grid; justify-items: center; align-content: center; gap: 12px; min-height: 100svh;
+  font: 500 15px system-ui, sans-serif; color: var(--muted);
+}
+#app:not(:empty) + .opening { display: none }
+button, input, select { font: inherit; letter-spacing: inherit; color: inherit }
+button, h1, header, .toolbar, .actions, nav { display: flex; align-items: center }
+button {
+  background: none; border: 0; border-radius: 22px; cursor: pointer; justify-content: center;
+  font-weight: 500; padding: 0 15px; height: 39px; gap: 7px; user-select: none;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  transition: background .15s, box-shadow .15s, transform .15s;
+}
+button:disabled { opacity: .38; cursor: default }
+button:enabled:active { transform: scale(.96) }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px }
+main {
+  --w: min(91vw, clamp(394px, calc(75svh - 202px), 510px));
+  min-height: 100svh; padding: 20px 0 26px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: clamp(24px, 3.8vh, 40px); letter-spacing: normal;
+}
+.studio { width: var(--w) }
+header { margin: 0 -7px 12px 3px; color: var(--muted) }
+h1 { margin-right: auto; font-size: 22px; font-weight: 620; letter-spacing: -.035em; gap: 7px; color: #191a1d }
+.tool { width: 36px; height: 36px; padding: 0 }
+.divider { width: 1px; height: 17px; background: var(--border); margin: 0 8px }
+.sheet {
+  position: relative; container-type: inline-size; border-radius: calc(var(--w) * .072) calc(var(--w) * .072) 24px 24px; background: white; overflow: hidden;
+  box-shadow: 0 0 0 1px #14162b09, 0 2px 3px #14162b05, 0 5px 10px -3px #14162b0a, 0 18px 34px -15px #14162b15;
+}
+canvas { display: block; width: 100%; pointer-events: none; letter-spacing: normal }
+.actions { container-type: inline-size; margin: 17px 0 0; gap: 9px; font-size: 14px }
+.copy { margin-left: auto; background: white; box-shadow: inset 0 0 0 1px var(--border), 0 1px 2px #14162b07 }
+.primary { background: var(--blue); color: white; padding-inline: 17px; box-shadow: inset 0 0 0 1px #1429620a, 0 2px 4px #15469014 }
+nav { gap: clamp(10px, 1.8vw, 15px); color: #808591 }
+.example { position: relative }
+.thumbnail {
+  padding: 0; width: min(12.5vw, 55px); height: auto; aspect-ratio: 3 / 4; overflow: hidden;
+  border-radius: 9px; background: white; box-shadow: 0 0 0 1px #14162b12, 0 2px 4px #14162b0a;
+}
+.thumbnail canvas { height: 100%; object-fit: cover; object-position: top }
+.thumbnail[aria-current=true] { outline: 2px solid var(--blue); outline-offset: 3px }
+.blank { box-shadow: none; background: transparent; border: 1.5px dashed #c3c6cf }
+.example .tool {
+  position: absolute; right: -9px; top: -9px; width: 25px; height: 25px; background: white;
+  box-shadow: 0 1px 4px #17182733; color: var(--muted);
+}
+.example .tool svg { width: 14px }
+.toast {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #24262b; color: white;
+  padding: 11px 17px; border-radius: 22px; pointer-events: none; font-size: 13px; width: max-content; max-width: 90vw;
+}
+.toast:empty { display: none }
+@media (hover: hover) {
+  button:enabled:hover { background-color: #80879a14 }
+  .add:enabled:hover { background: #e9f1ff; box-shadow: 0 2px 6px #3c404335 }
+  .copy:enabled:hover, .example .tool:hover { background: white; box-shadow: 0 0 0 1px #14162b30, 0 2px 5px #14162b0a }
+  .primary:enabled:hover { background: #0847aa }
+  .thumbnail:hover { transform: translateY(-2px) }
+}
+@media (max-width: 520px) {
+  main { gap: 26px }
+  .sheet { border-bottom-left-radius: 19px; border-bottom-right-radius: 19px }
+  .actions { margin-top: 12px; gap: 6px }
+  .actions button { padding: 0 10px; height: 42px }
+  header { margin-bottom: 8px }
+  header .tool { height: 44px }
+}
+@media (prefers-reduced-motion: reduce) {
+  button { transition: none }
+}
+.add {
+  padding-inline: 14px 17px; color: #1f1f1f; background: white;
+  box-shadow: 0 1px 3px #3c404338, 0 1px 2px #3c404314;
+}
+.hit { position: absolute; padding: 0; border-radius: 1.6cqw; transition: none }
+.hit:enabled:active { transform: none }
+.hit:focus-visible { outline-offset: -2px; outline-color: #20232f }
+.hit[data-event]:focus-visible { outline-color: white }
+@media (hover: hover) {
+  .hit:enabled:hover { background: transparent }
+  .hit[data-event]:enabled:hover { background: #ffffff19; box-shadow: inset 0 0 0 1.5px #0001 }
+  .hit[tabindex]:enabled:hover { background: #8eb3fa29 }
+  .hit:first-of-type:hover { background: #8eb3fa0f }
+}
+.popup {
+  position: relative; max-height: 94dvh; overflow-y: auto; overscroll-behavior: contain;
+  width: min(356px, 94vw); border-radius: 26px; background: #f0f4f9; color: #1f1f1f;
+  padding: 22px; box-shadow: 0 2px 6px #3c404327, 0 8px 26px #3c404325;
+}
+.viewport { position: fixed; inset: 0; display: grid; place-items: center; background: #171b2630 }
+.popup form { display: grid; gap: 18px }
+.popup h2 { font-size: 16px; font-weight: 500 }
+.popup form > .tool { position: absolute; top: 12px; right: 12px; color: var(--muted) }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
+.fields.date { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr) }
+label { display: grid; gap: 6px; font-size: 12px; font-weight: 500; color: var(--muted) }
+input, select {
+  width: 100%; min-width: 0; border: 0; border-radius: 8px; height: 40px;
+  padding: 0 10px; background: #e1e7ef; color: #1f1f1f; font-size: 14px; font-weight: 400;
+}
+select { cursor: pointer }
+.event-title {
+  padding: 0 0 4px; background: transparent; font-size: 20px; letter-spacing: -.01em;
+  border-radius: 0; box-shadow: inset 0 -1px #747775;
+}
+.event-title:focus { outline: none; box-shadow: inset 0 -2px var(--blue) }
+.fields input:focus, select:focus { outline-offset: 0 }
+.palette, .footer, .format { display: flex; align-items: center }
+.palette { justify-content: space-between }
+.palette button { height: 26px; width: 26px; padding: 0 }
+.palette button[aria-checked=true] { outline: 1.5px solid #444746; outline-offset: 2px }
+.palette button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px }
+.palette svg { stroke-width: 3px }
+.footer { padding-top: 15px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted) }
+.footer .primary { margin-left: auto; font-size: 14px; min-width: 76px }
+.footer .tool:first-child { margin-left: -8px }
+.footer .tool:first-child:hover { color: #dc3636 }
+.format { font-size: 13px; cursor: pointer }
+.switch { width: 40px; height: 24px; padding: 3px; box-shadow: inset 0 0 0 1.5px #747775; justify-content: flex-start; background: #dce1ea }
+.switch span { width: 17px; height: 17px; border-radius: 50%; background: #525862 }
+.switch[aria-checked=true] { box-shadow: none; background: var(--blue) }
+.switch[aria-checked=true] span { background: white; transform: translateX(17px) }
+.palette span { display: flex }
+@media (min-width: 1290px) {
+  .popup { margin-right: auto; margin-left: calc(50% + 274px) }
+  .viewport { background: #171b2609 }
+}
+@media (max-width: 520px) {
+  .popup { padding: 18px }
+  input, select { font-size: 16px }
+}
+.hit[data-event], .hit[data-slot] { -webkit-touch-callout: none }
+.hit[data-held] { box-shadow: inset 0 0 0 2px #1a73e8; background: #4285f426 }
+.hit[data-held] .edge::after { opacity: 1 }
+/* Short events retain a central strip for moving and clicking. */
+.edge {
+  position: absolute; left: 0; width: 100%; height: min(24%, 7px);
+  cursor: ns-resize;
+}
+.edge[data-edge=start] { top: 0 }
+.edge[data-edge=end] { bottom: 0 }
+.edge::after, .selection::before, .selection::after {
+  content: ""; position: absolute; width: 7px; height: 7px; border-radius: 50%;
+  background: #1a73e8; border: 1.5px solid white; box-shadow: 0 1px 3px #1a326c33;
+}
+.edge::after { pointer-events: none; opacity: 0 }
+.edge[data-edge=start]::after { top: -4px; right: 12% }
+.edge[data-edge=end]::after { bottom: -4px; left: 12% }
+@media (hover: hover) {
+  .hit:hover .edge::after { opacity: 1; pointer-events: auto }
+}
+.hit:focus-visible .edge::after, .hit[data-moving=yes] .edge::after { opacity: 1 }
+.hit[data-moving=yes] { z-index: 1; box-shadow: inset 0 0 0 2px #fff, 0 3px 12px #1113 }
+.hit[data-moving=no]:not(:focus-visible) .drag-time, .sheet:not([data-gesture=""]) .hit[data-moving=no] .drag-time { display: none }
+.drag-time {
+  position: absolute; bottom: calc(100% + 6px); right: 0; border-radius: 7px;
+  color: white; background: #1e293b; padding: 4px 9px; font-size: 13px;
+  box-shadow: 0 1px 4px #1112; pointer-events: none; white-space: nowrap;
+}
+.sheet[data-gesture=move] { cursor: grabbing }
+.sheet[data-gesture=copy] { cursor: copy }
+.sheet:not([data-gesture=""]) .hit { pointer-events: none }
+.sheet:is([data-gesture=selecting], [data-gesture=start], [data-gesture=end]) {
+  cursor: ns-resize; user-select: none;
+}
+.selection {
+  position: absolute; pointer-events: none; border-radius: 1.6cqw;
+  background: #4285f4ed; box-shadow: inset 0 0 0 1px #ffffff90, 0 2px 6px #20356127;
+  color: white; font: 500 3.2cqw "Calendar Text", sans-serif;
+}
+.selection span {
+  position: absolute; left: 1.6cqw; top: min(1cqw, calc(50% - .65em));
+  line-height: 1.3; white-space: nowrap;
+}
+.selection.short span {
+  top: auto; bottom: calc(100% + 5px); left: 0; border-radius: 6px;
+  background: #1a73e8; padding: 3px 8px; font-size: 13px;
+}
+.selection::before { top: -5px; right: 12% }
+.selection::after { bottom: -5px; left: 12% }
+
+/* Keep the opening day and the example switcher together on shorter screens. */
+@media (max-height: 780px) {
+  main {
+    --w: min(91vw, clamp(288px, 75svh - 155px, 394px));
+    padding: 8px 0 12px; gap: 16px;
+  }
+  header { margin-bottom: 6px }
+  .actions { margin-top: 11px }
+  .actions button { padding-inline: 10px }
+  .thumbnail { width: min(12vw, 46px) }
+}
+@media (max-height: 680px) and (max-width: 520px) {
+  main { padding: 5px 0 10px; gap: 14px }
+  header { margin-bottom: 4px }
+  .actions { margin-top: 8px }
+  .thumbnail { width: min(11vw, 46px) }
+}
+
+/* In landscape the calendar and its controls share the available width. */
+@media (min-width: 540px) and (max-height: 570px) {
+  main {
+    --w: min(44vw, clamp(225px, 75svh - 15px, 390px));
+    display: grid; grid-template-columns: var(--w) clamp(270px, 48vw, 334px);
+    grid-template-rows: 1fr auto 1fr; column-gap: clamp(14px, 100vw - 536px, 50px);
+    row-gap: 22px; padding: 10px 0; align-items: center;
+  }
+  .studio { display: contents }
+  .sheet { grid-area: 1 / 1 / 4 / 2; align-self: center; border-bottom-left-radius: 14px; border-bottom-right-radius: 14px }
+  header, .actions, nav { grid-column: 2; margin: 0 }
+  header { align-self: end; margin-right: -6px }
+  .actions { gap: 6px }
+  nav { align-self: start; justify-content: center; gap: 12px }
+  .thumbnail { width: min(7.5vw, 49px) }
+}
+@container (max-width: 355px) {
+  .actions button { padding-inline: 9px; gap: 5px }
+  .actions .copy { font-size: 0; gap: 0; width: 42px }
+}
+@container (max-width: 306px) {
+  .actions button { font-size: 12px; padding-inline: 7px }
+}
+@media (max-height: 355px) {
+  .popup { padding-block: 14px }
+  .popup form { gap: 12px }
+  .footer { padding-top: 10px }
+}

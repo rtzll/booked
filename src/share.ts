@@ -1,0 +1,52 @@
+import { Effect, Schema } from "effect"
+import { Command } from "effect/ui"
+import { HtmlFiles } from "effect/ui/html"
+import { Day } from "./calendar"
+import { loadFonts, paint } from "./render"
+
+async function png(day: Day) {
+  await loadFonts(day)
+  const canvas = document.createElement("canvas")
+  // An attached canvas inherits the same font smoothing as the preview.
+  // Some browsers rasterize detached text with a heavier weight.
+  canvas.hidden = true
+  document.body.append(canvas)
+  try {
+    paint(canvas, day)
+  } finally {
+    canvas.remove()
+  }
+  return new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Cannot encode PNG")))
+  })
+}
+
+export class ExportFailed extends Schema.TaggedError<ExportFailed>()("ExportFailed", {
+  reason: Schema.String,
+}) {}
+
+const download = Effect.fn("Booked.download")(function*(day: Day) {
+  const blob = yield* Effect.tryPromise(() => png(day))
+  const file = yield* Effect.try(() => new File([blob], "booked-" + day.date + ".png", { type: blob.type }))
+  yield* HtmlFiles.download(file).pipe(
+    Effect.catchDefect(() => Effect.fail(new ExportFailed({ reason: "Couldn’t download the PNG." }))),
+  )
+  return "PNG downloaded"
+})
+
+export class Share extends Command.Service<Share>()("Booked/Share", {
+  args: { day: Day, copy: Schema.Boolean },
+  success: Schema.String,
+  error: ExportFailed,
+}) {
+  static readonly layer = this.toLayer(({ day, copy }) => {
+    if (!copy) return download(day).pipe(
+      Effect.catchTag("UnknownError", () => Effect.fail(new ExportFailed({ reason: "Couldn’t create the PNG." }))),
+    )
+    // Begin writing during the click. ClipboardItem accepts a pending Blob.
+    return Effect.tryPromise({
+      try: () => navigator.clipboard.write([new ClipboardItem({ "image/png": png(day) })]),
+      catch: () => new ExportFailed({ reason: "Couldn’t copy. Try downloading the PNG." }),
+    }).pipe(Effect.as("Image copied"))
+  })
+}
