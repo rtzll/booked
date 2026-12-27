@@ -8,7 +8,7 @@ const font = (size: number, weight = 400) => weight + " " + size / textScale + '
 const dateFont = "400 33px " + display
 
 export function loadFonts(day: Day) {
-  const chars = "0123456789 Friday " + day.zone + day.events.map(e => e.title).join("")
+  const chars = ("0123456789Friday" + day.zone + day.events.map(e => e.title).join("")).replace(/\s+/g, "")
   // Let every available face finish. Preview and export share the same
   // fallback fonts if a particular request fails.
   return Promise.allSettled([

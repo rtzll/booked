@@ -1,4 +1,3 @@
-import "@fontsource-variable/google-sans"
 import "./style.css"
 import { Effect, Fiber, Layer } from "effect"
 import { BrowserHost } from "effect/ui/html"
