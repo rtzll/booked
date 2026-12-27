@@ -83,7 +83,7 @@ export function view(h: H, s: State) {
       h.div.class("sheet").attr("data-gesture", gesture).onMount(Drag())
         .style({ aspectRatio: width + " / " + height(day) }).children(
           h.canvas.attr("aria-label", "Calendar preview").onMount(Paint({ day, small: false })),
-          targets(h, day, s.drag, activeId),
+          targets(h, day, s.drag, activeId, s.library.current),
         ),
       h.div.class("actions").children(
         Button(h, { onPress: Msg.Event({ event: nextEvent(day) }) }).class("add").children(icon(h, Plus, 18), "Add event"),

@@ -4,7 +4,7 @@ import { Appointment, clock, eventPaint, type Day, duration, height, layout, nex
 import { icon, tool } from "./icons"
 import { current, type H, Msg, type State } from "./state"
 
-export function targets(h: H, day: Day, drag: State["drag"], active?: number) {
+export function targets(h: H, day: Day, drag: State["drag"], active?: number, calendar = 0) {
   const total = height(day)
   const selection = drag?._tag === "Create" ? drag.event : null
   const position = (x: number, y: number, w: number, ht: number) => ({
@@ -14,10 +14,11 @@ export function targets(h: H, day: Day, drag: State["drag"], active?: number) {
   const hit = (label: string, action: typeof Msg.Type) =>
     Button(h, { onPress: action }).class("hit").attrs({ "aria-label": label, title: label })
   return [
-    hit("Change date and time zone", Msg.Settings({ day })).style(position(0, 0, width, top - 8)),
+    hit("Change date and time zone", Msg.Settings({ day })).key(calendar + "-date").style(position(0, 0, width, top - 8)),
     ...Array.from({ length: (day.to - day.from) / 30 }, (_, i) => {
       const time = day.from + i * 30
       return hit("Add event at " + clock(time, day.military), Msg.Event({ event: nextEvent(day, time) }))
+        .key(calendar + "-slot-" + time)
         .attrs({ tabindex: "-1", "data-slot": String(time), "aria-description": "Click to add or drag to select a time range" })
         .style(position(140, top + i * perHour / 2, 774, perHour / 2))
     }),
@@ -28,7 +29,7 @@ export function targets(h: H, day: Day, drag: State["drag"], active?: number) {
         "data-edge": side, "aria-hidden": "true", title: "Drag to change " + side + " time",
       })
       return hit((event.title || "(No title)") + ", " + range, action)
-        .key(String(event.id)).attr("data-event", String(event.id))
+        .key(calendar + "-event-" + event.id).attr("data-event", String(event.id))
         .attr("aria-description", "Up or Down moves the event. Hold Alt to change the start or Shift to change the end.")
         .attr("aria-keyshortcuts", "ArrowUp ArrowDown Alt+ArrowUp Alt+ArrowDown Shift+ArrowUp Shift+ArrowDown")
         .on("keydown", e => {
@@ -86,11 +87,11 @@ function editEvent(h: H, day: Day, event: Appointment) {
       ),
     }),
     h.div.class("footer").children(
-      existing ? [
-        tool(h, "Delete event", Trash2, Msg.Remove({ id: event.id })),
-        tool(h, "Duplicate event", CopyPlus, Msg.Duplicate({ event })),
-      ] : null,
-      Button(h, { props: { type: "submit" } }).class("primary").children(existing ? "Done" : "Add event"),
+      ...(existing ? [
+        tool(h, "Delete event", Trash2, Msg.Remove({ id: event.id })).key("delete"),
+        tool(h, "Duplicate event", CopyPlus, Msg.Duplicate({ event })).key("duplicate"),
+      ] : []),
+      Button(h, { props: { type: "submit" } }).key("submit").class("primary").children(existing ? "Done" : "Add event"),
     ),
   ]
 }
