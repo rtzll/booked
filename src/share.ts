@@ -16,9 +16,15 @@ async function png(day: Day) {
   } finally {
     canvas.remove()
   }
-  return new Promise<Blob>((resolve, reject) => {
+  const blob = new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Cannot encode PNG")))
   })
+  // Chromium encodes in idle time. While the export button keeps focus it can
+  // wait a full second for some, unless frames keep coming.
+  let encoding = true
+  const frame = () => { if (encoding) requestAnimationFrame(frame) }
+  frame()
+  return blob.finally(() => encoding = false)
 }
 
 export class ExportFailed extends Schema.TaggedError<ExportFailed>()("ExportFailed", {

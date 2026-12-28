@@ -397,6 +397,24 @@ test("failed PNG encoding cleans up the canvas and re-enables export", async ({ 
   await expect(button(page, "Download PNG")).toBeEnabled()
 })
 
+test("a focused export button doesn’t delay PNG encoding", async ({ page }) => {
+  await page.evaluate(() => {
+    const encode = HTMLCanvasElement.prototype.toBlob
+    HTMLCanvasElement.prototype.toBlob = function(callback, ...rest) {
+      const start = performance.now()
+      encode.call(this, blob => {
+        document.body.dataset.encoded = String(Math.round(performance.now() - start))
+        callback(blob)
+      }, ...rest)
+    }
+  })
+  const download = page.waitForEvent("download")
+  await activate(page, button(page, "Download PNG"))
+  await download
+  // Unfed, Chromium waits out its one second idle deadline.
+  expect(Number(await page.locator("body").getAttribute("data-encoded"))).toBeLessThan(800)
+})
+
 test("an obsolete font request cannot stall the latest preview", async ({ page }) => {
   await button(page, "Calendar settings").click()
   await page.evaluate(() => {
