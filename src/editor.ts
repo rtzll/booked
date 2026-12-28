@@ -1,6 +1,7 @@
-import { Button, Dialog, Input, makeRadioGroup, Switch } from "effect/ui/kit"
+import { Button, Dialog, Input, makeRadioGroup, Switch, Toolbar } from "effect/ui/kit"
 import { Check, CopyPlus, Trash2, X } from "lucide"
 import { Appointment, clock, eventPaint, type Day, duration, height, layout, nextEvent, palette, perHour, top, units, width } from "./calendar"
+import { EventTarget, EventTitle } from "./focus"
 import { icon, tool } from "./icons"
 import { current, type H, Msg, type State } from "./state"
 
@@ -13,14 +14,28 @@ export function targets(h: H, day: Day, drag: State["drag"], active?: number, ca
   })
   const hit = (label: string, action: typeof Msg.Type) =>
     Button(h, { onPress: action }).class("hit").attrs({ "aria-label": label, title: label })
+  const slots = Array.from({ length: (day.to - day.from) / 30 }, (_, i) => {
+    const time = day.from + i * 30
+    return { time, value: calendar + "-slot-" + time }
+  })
   return [
-    hit("Change date and time zone", Msg.Settings({ day })).key(calendar + "-date").style(position(0, 0, width, top - 8)),
-    ...Array.from({ length: (day.to - day.from) / 30 }, (_, i) => {
-      const time = day.from + i * 30
-      return hit("Add event at " + clock(time, day.military), Msg.Event({ event: nextEvent(day, time) }))
-        .key(calendar + "-slot-" + time)
-        .attrs({ tabindex: "-1", "data-slot": String(time), "aria-description": "Click to add or drag to select a time range" })
-        .style(position(140, top + i * perHour / 2, 774, perHour / 2))
+    hit("Change date and time zone", Msg.Settings({ day })).class("date").key(calendar + "-date")
+      .style(position(0, 0, width, top - 8)),
+    // Half hours are one Tab stop. Up and Down move between them.
+    Toolbar(h, {
+      key: "slots",
+      props: { orientation: "vertical", loopFocus: false, items: slots.map(({ value }) => ({ value })) },
+      view: bar => bar.root(h.div.class("slots").attr("aria-label", "Time slots"))
+        .style(position(140, top, 774, units(day.to - day.from))).children(slots.map(({ time, value }, i) =>
+          Button(h, {
+            element: bar.button({ element: h.button, value }),
+            onPress: Msg.Event({ event: nextEvent(day, time) }),
+          }).class("hit").attrs({
+            "aria-label": "Add event at " + clock(time, day.military), title: "Add event at " + clock(time, day.military),
+            "data-slot": String(time), "aria-description": "Click to add or drag to select a time range",
+          }).style({ top: i / slots.length * 100 + "%", height: 100 / slots.length + "%" })
+            .children(h.span.class("drag-time").attr("aria-hidden", "true").children("Add at " + clock(time, day.military))),
+        )),
     }),
     ...layout(day).map(({ event, x, y, w, h: ht }) => {
       const range = duration(event, day.military)
@@ -29,7 +44,7 @@ export function targets(h: H, day: Day, drag: State["drag"], active?: number, ca
         "data-edge": side, "aria-hidden": "true", title: "Drag to change " + side + " time",
       })
       return hit((event.title || "(No title)") + ", " + range, action)
-        .key(calendar + "-event-" + event.id).attr("data-event", String(event.id))
+        .key(calendar + "-event-" + event.id).ref(EventTarget.at(String(event.id))).attr("data-event", String(event.id))
         .attr("aria-description", "Up or Down moves the event. Hold Alt to change the start or Shift to change the end.")
         .attr("aria-keyshortcuts", "ArrowUp ArrowDown Alt+ArrowUp Alt+ArrowDown Shift+ArrowUp Shift+ArrowDown")
         .on("keydown", e => {
@@ -68,7 +83,7 @@ function editEvent(h: H, day: Day, event: Appointment) {
   const existing = day.events.some(e => e.id === event.id)
   return [
     Input(h, { props: { value: event.title }, onUpdate: ({ value }) => update({ title: value }) })
-      .class("event-title").attrs({ "aria-label": "Event title", placeholder: "Add title", maxlength: "180" }),
+      .ref(EventTitle).class("event-title").attrs({ "aria-label": "Event title", placeholder: "Add title", maxlength: "180" }),
     h.div.class("fields").children(
       timeField(h, day, "Starts", event.start, 0, 1425, 15, start =>
         update({ start, end: Math.min(1440, start + event.end - event.start) })),

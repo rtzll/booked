@@ -3,16 +3,17 @@ import { Command } from "effect/ui"
 import { Html, HtmlSubscription } from "effect/ui/html"
 import { adjust, type Day, nextEvent, sameDay, selectRange } from "./calendar"
 import { examples, Library } from "./examples"
+import { AddEvent, EventTarget, EventTitle, focus, neighbor, recover, reveal, Thumbnail } from "./focus"
 import { current, Editor, Gesture, Msg, preview, State } from "./state"
 import { Share } from "./share"
 import { view } from "./view"
 
 // Shift can produce either "z" or "Z" depending on the keyboard layout.
 const historyKeys = HtmlSubscription.shortcuts([
-  { key: "z", mod: true, shift: false, message: Msg.Undo() },
-  { key: "z", mod: true, shift: true, message: Msg.Redo() },
-  { key: "Z", mod: true, shift: true, message: Msg.Redo() },
-  { key: "y", ctrl: true, shift: false, message: Msg.Redo() },
+  { key: "z", mod: true, shift: false, message: Msg.Undo({ shortcut: true }) },
+  { key: "z", mod: true, shift: true, message: Msg.Redo({ shortcut: true }) },
+  { key: "Z", mod: true, shift: true, message: Msg.Redo({ shortcut: true }) },
+  { key: "y", ctrl: true, shift: false, message: Msg.Redo({ shortcut: true }) },
 ])
 
 const dismiss = Command.make("Dismiss", { mode: "switch" }, () =>
@@ -23,6 +24,16 @@ function edit(s: State, day: Day, past = [...s.past.slice(-49), current(s)], fut
   const drafts = [...s.library.drafts]
   drafts[s.library.current] = day
   return { ...s, editor: null, drag: null, past, future, library: { ...s.library, drafts } }
+}
+
+// Undo and redo shortcuts can remove the focused event, time slot or reset button.
+// Their toolbar buttons keep focus themselves.
+function lost(s: State, before: Day, after: Day) {
+  const removed = before.events.find(e => !after.events.some(next => next.id === e.id))
+  if (removed) return neighbor(before, after, removed.id)
+  if (before.from !== after.from || before.to !== after.to) return AddEvent
+  const index = s.library.current
+  return sameDay(after, examples[index].day) ? Thumbnail.at(String(index)) : null
 }
 
 export const App = Html.component({
@@ -37,9 +48,9 @@ export const App = Html.component({
     Event: ($, { event }) => $.evolve({ editor: Editor.Event({ event }) }),
     Settings: ($, { day }) => $.evolve({ editor: Editor.Settings({ day }) }),
     Drag: ($, { id, offset, mode }) => $.evolve({ drag: Gesture.Adjust({ id, offset, mode }) }),
-    Nudge: ({ model }, { id, offset, mode }) => {
-      const day = adjust(current(model), id, offset, mode)
-      return day === current(model) ? model : edit(model, day)
+    Nudge: ($, { id, offset, mode }) => {
+      const day = adjust(current($.model), id, offset, mode)
+      return day === current($.model) ? $.model : $.set(edit($.model, day)).run(reveal(id))
     },
     SelectRange: ($, { anchor, cursor }) => $.evolve({
       drag: Gesture.Create({ event: selectRange(current($.model), anchor, cursor) }),
@@ -52,26 +63,49 @@ export const App = Html.component({
       return day === current(model) ? { ...model, drag: null } : edit(model, day)
     },
     Cancel: $ => $.evolve({ editor: null, drag: null }),
-    Save: ({ model }) => {
-      const day = preview(model)
-      return sameDay(current(model), day) ? { ...model, editor: null, drag: null } : edit(model, day)
+    Save: $ => {
+      const { editor } = $.model
+      const day = preview($.model)
+      const before = current($.model)
+      const next = sameDay(before, day) ? { ...$.model, editor: null, drag: null } : edit($.model, day)
+      // A new event covers the slot it came from, and a copy isn't its original.
+      // Follow what was made. Edits return to whatever opened the dialog.
+      if (editor?._tag !== "Event" || before.events.some(e => e.id === editor.event.id)) return $.set(next)
+      return $.set(next).run(focus(EventTarget.at(String(editor.event.id))))
     },
-    Remove: ({ model }, { id }) => {
-      const day = current(model)
-      return edit(model, { ...day, events: day.events.filter(e => e.id !== id) })
+    Remove: ($, { id }) => {
+      const day = current($.model)
+      const next = { ...day, events: day.events.filter(e => e.id !== id) }
+      return $.set(edit($.model, next)).run(focus(neighbor(day, next, id)))
     },
     Duplicate: ($, { event }) => {
       const duration = event.end - event.start
       const start = event.end + duration <= 1440 ? event.end : Math.max(0, event.start - duration)
       const { id } = nextEvent(current($.model))
       return $.evolve({ editor: Editor.Event({ event: { ...event, id, start, end: start + duration } }) })
+        .run(focus(EventTitle))
     },
     ToggleDark: ({ model }) => edit(model, { ...current(model), dark: !current(model).dark }),
-    Reset: ({ model }) => edit(model, examples[model.library.current].day),
-    Undo: ({ model: s }) => s.past.length
-      ? edit(s, s.past.at(-1)!, s.past.slice(0, -1), [...s.future, current(s)]) : s,
-    Redo: ({ model: s }) => s.future.length
-      ? edit(s, s.future.at(-1)!, [...s.past, current(s)], s.future.slice(0, -1)) : s,
+    Reset: $ => {
+      const index = $.model.library.current
+      return $.set(edit($.model, examples[index].day)).run(focus(Thumbnail.at(String(index))))
+    },
+    Undo: ($, { shortcut }) => {
+      const s = $.model
+      const day = s.past.at(-1)
+      if (!day) return s
+      const next = $.set(edit(s, day, s.past.slice(0, -1), [...s.future, current(s)]))
+      const ref = shortcut ? lost(s, current(s), day) : null
+      return ref ? next.run(recover.make({ ref })) : next
+    },
+    Redo: ($, { shortcut }) => {
+      const s = $.model
+      const day = s.future.at(-1)
+      if (!day) return s
+      const next = $.set(edit(s, day, [...s.past, current(s)], s.future.slice(0, -1)))
+      const ref = shortcut ? lost(s, current(s), day) : null
+      return ref ? next.run(recover.make({ ref })) : next
+    },
     Export: ($, { copy }) => $.evolve({ notice: "" }).run(
       Share.make({ day: current($.model), copy }).pipe(Command.match({
         onSuccess: text => Msg.Notice({ text }),

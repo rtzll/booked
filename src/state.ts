@@ -20,7 +20,8 @@ export const State = Schema.Struct({
 export type State = typeof State.Type
 
 export const Msg = UiSchema.TaggedEnum({
-  Choose: { index: Schema.Int }, ToggleDark: {}, Undo: {}, Redo: {}, Reset: {},
+  Choose: { index: Schema.Int }, ToggleDark: {}, Reset: {},
+  Undo: { shortcut: Schema.Boolean }, Redo: { shortcut: Schema.Boolean },
   ...editors, Save: {}, Cancel: {},
   Drag: change, Nudge: change, SelectRange: { anchor: Schema.Number, cursor: Schema.Number }, Drop: {},
   Remove: { id: Schema.Int }, Duplicate: { event: Appointment },

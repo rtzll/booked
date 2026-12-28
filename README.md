@@ -20,7 +20,7 @@ Make up a day, download the PNG, and send it to your friends. Everything runs in
 
 On a scrollable day, swipe to scroll or hold for a moment until the outline appears, then drag. On days that fit the screen, drag immediately.
 
-With an event focused, press ↑ or ↓ to move it. Hold Option (Alt) to adjust its start or Shift to adjust its end. Enter opens the event editor. Use ⌘Z or Ctrl+Z to undo and add Shift to redo. Ctrl+Y also redoes an edit. Inside an editor these shortcuts keep their usual text-editing behavior.
+With a keyboard, the half hours are one Tab stop. Press ↑ or ↓ to pick one and Enter to add an event there. With an event focused, press ↑ or ↓ to move it. Hold Option (Alt) to adjust its start or Shift to adjust its end. Enter opens the event editor. Use ⌘Z or Ctrl+Z to undo and add Shift to redo. Ctrl+Y also redoes an edit. Inside an editor these shortcuts keep their usual text-editing behavior.
 
 Each thumbnail keeps a local draft. If you edit the same calendar in two tabs, the last save wins. Reload to see edits from another tab. The reset arrow restores the example. Undo and redo cover the current editing session until you switch calendars. Clearing site data removes drafts. If storage is blocked, changes last until reload.
 

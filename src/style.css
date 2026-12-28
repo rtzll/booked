@@ -109,8 +109,9 @@ button {
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   transition: background .15s, box-shadow .15s, transform .15s;
 }
-button:disabled { opacity: .38; cursor: default }
+button:disabled, button[aria-disabled=true] { opacity: .38; cursor: default }
 button:enabled:active { transform: scale(.96) }
+button[aria-disabled=true]:active { transform: none }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px }
 main {
   --w: min(91vw, clamp(394px, calc(75svh - 202px), 510px));
@@ -148,6 +149,8 @@ nav { gap: clamp(10px, 1.8vw, 15px); color: #808591 }
 }
 .thumbnail canvas { height: 100%; object-fit: cover; object-position: top }
 .thumbnail[aria-current=true] { outline: 2px solid var(--blue); outline-offset: 3px }
+/* The selected thumbnail is already outlined, so focus adds a halo. */
+.thumbnail:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; box-shadow: 0 0 0 9px #0b57d040 }
 .blank { box-shadow: none; background: transparent; border: 1.5px dashed #c3c6cf }
 .example .tool {
   position: absolute; right: -9px; top: -9px; width: 25px; height: 25px; background: white;
@@ -160,7 +163,7 @@ nav { gap: clamp(10px, 1.8vw, 15px); color: #808591 }
 }
 .toast:empty { display: none }
 @media (hover: hover) {
-  button:enabled:hover { background-color: #80879a14 }
+  button:enabled:where(:not([aria-disabled=true])):hover { background-color: #80879a14 }
   .add:enabled:hover { background: #e9f1ff; box-shadow: 0 2px 6px #3c404335 }
   .copy:enabled:hover, .example .tool:hover { background: white; box-shadow: 0 0 0 1px #14162b30, 0 2px 5px #14162b0a }
   .primary:enabled:hover { background: #0847aa }
@@ -189,13 +192,27 @@ nav { gap: clamp(10px, 1.8vw, 15px); color: #808591 }
 }
 .hit { position: absolute; padding: 0; border-radius: 1.6cqw; transition: none }
 .hit:enabled:active { transform: none }
-.hit:focus-visible { outline-offset: -2px; outline-color: #20232f }
-.hit[data-event]:focus-visible { outline-color: white }
+.hit.date { border-radius: 7.2cqw 7.2cqw 1.6cqw 1.6cqw }
+.slots { position: absolute }
+.slots .hit { left: 0; width: 100% }
+.slots .drag-time { display: none; min-width: 0 }
+.slots .hit:focus-visible .drag-time { display: block }
+/* Two tones stay visible on paper and on every event color. The ring sits
+   above overlapping events without changing which of them a pointer hits. */
+.sheet { --ring: var(--blue); --ring-gap: #fff }
+.sheet[data-theme=dark] { --ring: #a8c7fa; --ring-gap: #131314 }
+.hit:focus-visible { outline: none }
+.hit:focus-visible::after {
+  content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none;
+  outline: 2px solid var(--ring); outline-offset: -2px; box-shadow: inset 0 0 0 4px var(--ring-gap);
+}
+/* An occupied half hour must not look like its focused event. */
+.slots .hit:focus-visible::after { outline-style: dashed; background: #4285f440 }
 @media (hover: hover) {
   .hit:enabled:hover { background: transparent }
   .hit[data-event]:enabled:hover { background: #ffffff19; box-shadow: inset 0 0 0 1.5px #0001 }
-  .hit[tabindex]:enabled:hover { background: #8eb3fa29 }
-  .hit:first-of-type:hover { background: #8eb3fa0f }
+  .hit[data-slot]:enabled:hover { background: #8eb3fa29 }
+  .hit.date:hover { background: #8eb3fa0f }
 }
 .popup {
   position: relative; max-height: 94dvh; overflow-y: auto; overscroll-behavior: contain;
@@ -269,7 +286,7 @@ input[type=date] { font-variant-numeric: tabular-nums }
 .hit[data-moving=yes] { z-index: 1; box-shadow: inset 0 0 0 2px #fff, 0 3px 12px #1113 }
 .hit[data-moving=no]:not(:focus-visible) .drag-time, .sheet:not([data-gesture=""]) .hit[data-moving=no] .drag-time { display: none }
 .drag-time {
-  position: absolute; bottom: calc(100% + 6px); right: 0; border-radius: 7px;
+  position: absolute; bottom: calc(100% + 6px); right: 0; z-index: 3; border-radius: 7px;
   color: white; background: #1e293b; padding: 4px 9px; font-size: 13px;
   font-variant-numeric: tabular-nums; min-width: 138px; text-align: center;
   box-shadow: 0 1px 4px #1112; pointer-events: none; white-space: nowrap;

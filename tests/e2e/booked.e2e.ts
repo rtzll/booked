@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Locator, type Page } from "@playwright/test"
 import { readFile } from "node:fs/promises"
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true })
@@ -163,6 +163,106 @@ test("keyboard users can navigate the toolbar and change colors with arrow keys"
   await expect(palette.getByRole("radio", { name: "Pistachio" })).toBeChecked()
 })
 
+// WebKit only Tabs to buttons with a system setting, so these focus a starting
+// control directly and then use the keyboard.
+async function activate(page: Page, target: Locator, key = "Enter") {
+  await target.focus()
+  await page.keyboard.press(key)
+}
+
+// The dialog moves focus on the next frame. Wait for it before typing.
+const titleFocused = (page: Page) => expect(page.getByLabel("Event title")).toBeFocused()
+
+// A closing dialog hands focus back a frame after it leaves the page. Keys sent
+// within that frame, faster than anyone types, race the handback.
+async function closed(page: Page) {
+  await expect(page.locator("[role=dialog]")).toHaveCount(0)
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
+}
+
+const ring = (target: Locator) => target.evaluate(el => getComputedStyle(el, "::after").outlineStyle)
+
+test("half hours are one Tab stop that arrows walk, including occupied ones", async ({ page }) => {
+  const slot = (time: string) => button(page, "Add event at " + time)
+  await expect(page.locator('[data-slot][tabindex="0"]')).toHaveCount(1)
+  await slot("8am").focus()
+  await page.keyboard.press("ArrowDown")
+  await expect(slot("8:30am")).toBeFocused()
+  expect(await ring(slot("8:30am"))).toBe("dashed")
+  await page.keyboard.press("End")
+  await expect(slot("5:30pm")).toBeFocused()
+  await page.keyboard.press("ArrowUp")
+  await page.keyboard.press("Enter")
+  await titleFocused(page)
+  await expect(page.getByLabel("Starts")).toHaveValue("1020")
+  await page.keyboard.press("Escape")
+  await expect(slot("5pm")).toBeFocused()
+  await page.keyboard.press("Space")
+  await titleFocused(page)
+  await page.keyboard.press("Enter")
+  await expect(button(page, "(No title), 5 – 6pm")).toBeFocused()
+})
+
+test("focus follows created, duplicated and deleted events", async ({ page }) => {
+  await activate(page, button(page, "Blank calendar"))
+  await activate(page, button(page, "Add event"))
+  await titleFocused(page)
+  await page.keyboard.type("first")
+  await page.keyboard.press("Enter")
+  const first = button(page, "first, 9 – 10am")
+  await expect(first).toBeFocused()
+  expect(await ring(first)).toBe("solid")
+  await closed(page)
+  await page.keyboard.press("Enter")
+  await titleFocused(page)
+  await activate(page, button(page, "Duplicate event"))
+  await expect(page.getByLabel("Event title")).toBeFocused()
+  await page.keyboard.press("Enter")
+  const copy = button(page, "first, 10 – 11am")
+  await expect(copy).toBeFocused()
+  await closed(page)
+  await page.keyboard.press("Enter")
+  await titleFocused(page)
+  await activate(page, button(page, "Delete event"))
+  await expect(first).toBeFocused()
+  await page.keyboard.press("Enter")
+  await activate(page, button(page, "Delete event"), "Space")
+  await expect(button(page, "Add event")).toBeFocused()
+})
+
+test("history and reset never drop focus", async ({ page }) => {
+  await item(page, 1).focus()
+  await page.keyboard.press("ArrowDown")
+  await activate(page, button(page, "Reset No meeting Monday"))
+  await expect(button(page, "No meeting Monday")).toBeFocused()
+
+  await activate(page, button(page, "Add event"))
+  await titleFocused(page)
+  await page.keyboard.press("Enter")
+  await expect(item(page, 9)).toBeFocused()
+  await closed(page)
+  await page.keyboard.press("Control+z")
+  await expect(item(page, 8)).toBeFocused()
+
+  await button(page, "Undo").focus()
+  while (await button(page, "Undo").isEnabled()) await page.keyboard.press("Enter")
+  await expect(button(page, "Undo")).toBeFocused()
+  await page.keyboard.press("ArrowRight")
+  while (await button(page, "Redo").isEnabled()) await page.keyboard.press("Enter")
+  await expect(button(page, "Redo")).toBeFocused()
+})
+
+test("moving an event with the keyboard keeps it on screen", async ({ page }) => {
+  await activate(page, button(page, "Calendar settings"))
+  await page.getByLabel("Last hour").selectOption("1440")
+  await activate(page, button(page, "Done"))
+  await item(page, 8).focus()
+  for (let i = 0; i < 24; i++) await page.keyboard.press("ArrowDown")
+  await expect(item(page, 8)).toBeFocused()
+  // Scrolling lands on whole pixels, so allow a clipped edge.
+  await expect(item(page, 8)).toBeInViewport({ ratio: .95 })
+})
+
 async function drawTime(page: Page, start: number, end: number) {
   const box = (await page.locator('[data-slot="540"]').boundingBox())!
   const at = (minute: number) => box.y + (minute - 540) * box.height / 30 + 1
@@ -300,9 +400,11 @@ test("failed PNG encoding cleans up the canvas and re-enables export", async ({ 
 test("an obsolete font request cannot stall the latest preview", async ({ page }) => {
   await button(page, "Calendar settings").click()
   await page.evaluate(() => {
-    const load = document.fonts.load.bind(document.fonts)
-    document.fonts.load = (font, text) => {
-      if (!text?.includes("HOLD")) return load(font, text)
+    // WebKit can collect the document.fonts wrapper, along with anything
+    // assigned to it. Patch the prototype, which stays put.
+    const load = FontFaceSet.prototype.load
+    FontFaceSet.prototype.load = function(font, text) {
+      if (!text?.includes("HOLD")) return load.call(this, font, text)
       document.body.dataset.waiting = "true"
       return new Promise(() => {})
     }
