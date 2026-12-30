@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@fontsource-variable/google-sans": "6.0.0",
-    "effect": "4.2.2",
+    "effect": "4.2.3",
     "lucide": "1.96.0"
   },
   "devDependencies": {
