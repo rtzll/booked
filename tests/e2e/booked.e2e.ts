@@ -242,6 +242,11 @@ test("history and reset never drop focus", async ({ page }) => {
   await expect(item(page, 9)).toBeFocused()
   await closed(page)
   await page.keyboard.press("Control+z")
+  // The next key must reach the surviving event as soon as undo removes the new one.
+  await page.keyboard.press("Enter")
+  await titleFocused(page)
+  await expect(page.getByLabel("Event title")).toHaveValue("No meeting Monday retro")
+  await page.keyboard.press("Escape")
   await expect(item(page, 8)).toBeFocused()
 
   await button(page, "Undo").focus()
@@ -250,6 +255,28 @@ test("history and reset never drop focus", async ({ page }) => {
   await page.keyboard.press("ArrowRight")
   while (await button(page, "Redo").isEnabled()) await page.keyboard.press("Enter")
   await expect(button(page, "Redo")).toBeFocused()
+})
+
+test("redo only moves focus if it removes the focused event", async ({ page }) => {
+  await activate(page, item(page, 0))
+  await titleFocused(page)
+  await activate(page, button(page, "Delete event"))
+  await expect(item(page, 1)).toBeFocused()
+  await closed(page)
+
+  await page.keyboard.press("Control+z")
+  await expect(item(page, 0)).toBeVisible()
+  await button(page, "Add event").focus()
+  await page.keyboard.press("Control+y")
+  await expect(item(page, 0)).toHaveCount(0)
+  await expect(button(page, "Add event")).toBeFocused()
+
+  await page.keyboard.press("Control+z")
+  await item(page, 0).focus()
+  await page.keyboard.press("Control+y")
+  await page.keyboard.press("Enter")
+  await titleFocused(page)
+  await expect(page.getByLabel("Event title")).toHaveValue("quick sync on fewer syncs")
 })
 
 test("moving an event with the keyboard keeps it on screen", async ({ page }) => {
