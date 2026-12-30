@@ -1,4 +1,4 @@
-import { Effect, Option } from "effect"
+import { Effect, Option, Scheduler } from "effect"
 import { Command, Component, Renderer } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import { type Day, layout } from "./calendar"
@@ -27,12 +27,14 @@ export function neighbor(before: Day, after: Day, id: number) {
 /** Focus `ref` only if the last render dropped the focused element. */
 export const recover = Command.make("RecoverFocus", { args: { ref: Renderer.Ref } }, ({ ref }) =>
   Effect.gen(function*() {
-    // The renderer commits in a microtask.
-    yield* Effect.sleep(0)
     const element = yield* Renderer.Refs.use(refs => refs.lookup(ref))
     if (Option.isNone(element)) return
     const target = element.value as HTMLElement
     const { activeElement, body } = target.ownerDocument
     if (activeElement === body) yield* Html.Host.useSync(host => host.focus(target, {}))
-  }).pipe(Effect.as(Component.noop)),
+  }).pipe(
+    // Lookup waits for the render. Finish moving focus before the next keydown.
+    Effect.provideService(Scheduler.PreventSchedulerYield, true),
+    Effect.as(Component.noop),
+  ),
 )
