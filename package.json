@@ -10,7 +10,7 @@
     "build:production": "bun run build --base=https://booked.christianrotzoll.com/",
     "deploy": "cf deploy dist",
     "preview": "vite preview",
-    "fmt": "oxfmt .",
+    "fmt": "oxfmt --write .",
     "lint": "oxlint --type-aware --deny-warnings .",
     "typecheck": "tsc --noEmit",
     "test": "bun test && bun run test:tear --seed 23 --runs 100",
