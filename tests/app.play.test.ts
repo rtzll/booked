@@ -1,12 +1,13 @@
-import { test } from "bun:test"
+import { expect, test } from "bun:test"
 import { Effect, Layer } from "effect"
 import { KeyValueStore } from "effect/persistence"
 import { TestClock } from "effect/testing"
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing"
-import { TestHost } from "effect/ui/testing"
+import { Story, TestHost } from "effect/ui/testing"
 import { App } from "../src/app"
 import { defaults } from "../src/examples"
 import { ExportFailed, Share } from "../src/share"
+import { current, Msg } from "../src/state"
 
 const host = Layer.mergeAll(
   TestHost.layer(),
@@ -18,6 +19,21 @@ const host = Layer.mergeAll(
       : Effect.sleep("1 second").pipe(Effect.as("PNG downloaded")),
   ),
 )
+
+// A 40-step generated session cannot cross the history limit.
+test("the 51st edit evicts only the oldest undo entry", () => {
+  const story = Story.start(App, defaults)
+  const days = [current(story.model)]
+  for (let i = 0; i < 51; i++) {
+    story.send(Msg.ToggleDark())
+    days.push(current(story.model))
+  }
+  expect(story.model.past).toEqual(days.slice(1, -1))
+  for (let i = 0; i < 51; i++) story.send(Msg.Undo({ shortcut: false }))
+  expect(current(story.model)).toEqual(days[1])
+  expect(story.model.past).toHaveLength(0)
+  expect(story.model.future).toHaveLength(50)
+})
 
 test("a download after a failed copy locks both buttons and gets a fresh notice timer", () =>
   Effect.gen(function* () {
