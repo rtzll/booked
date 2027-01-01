@@ -34,7 +34,7 @@ export const Msg = UiSchema.TaggedEnum({
   Cancel: {},
   Drag: change,
   Nudge: change,
-  SelectRange: { anchor: Schema.Number, cursor: Schema.Number },
+  SelectRange: { anchor: Schema.Finite, cursor: Schema.Finite },
   Drop: {},
   Remove: { id: Schema.Int },
   Duplicate: { event: Appointment },

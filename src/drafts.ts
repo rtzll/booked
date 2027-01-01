@@ -18,7 +18,10 @@ const disabledStorage = Layer.effect(KeyValueStore.KeyValueStore)(
 ).pipe(Layer.provide(KeyValueStore.layerMemory))
 
 export const browserStorage = Layer.unwrap(
-  Effect.try(() => window.localStorage).pipe(
+  Effect.try({
+    try: () => window.localStorage,
+    catch: cause => new KeyValueStore.KeyValueStoreError({ method: "open", message: "Storage blocked", cause }),
+  }).pipe(
     Effect.match({
       onSuccess: storage => KeyValueStore.layerStorage(() => storage),
       onFailure: () => disabledStorage,

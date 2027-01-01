@@ -29,13 +29,19 @@ async function png(day: Day) {
   return blob.finally(() => (encoding = false))
 }
 
-export class ExportFailed extends Schema.TaggedError<ExportFailed>()("ExportFailed", {
-  reason: Schema.String,
-}) {}
+export class ExportFailed extends Schema.TaggedError<ExportFailed, { readonly brand: unique symbol }>()(
+  "ExportFailed",
+  { reason: Schema.String },
+) {}
+
+const pngFailed = () => new ExportFailed({ reason: "Couldn’t create the PNG." })
 
 const download = Effect.fn("Booked.download")(function* (day: Day) {
-  const blob = yield* Effect.tryPromise(() => png(day))
-  const file = yield* Effect.try(() => new File([blob], "booked-" + day.date + ".png", { type: blob.type }))
+  const blob = yield* Effect.tryPromise({ try: () => png(day), catch: pngFailed })
+  const file = yield* Effect.try({
+    try: () => new File([blob], "booked-" + day.date + ".png", { type: blob.type }),
+    catch: pngFailed,
+  })
   yield* HtmlFiles.download(file).pipe(
     Effect.catchDefect(() => Effect.fail(new ExportFailed({ reason: "Couldn’t download the PNG." }))),
   )
@@ -48,10 +54,7 @@ export class Share extends Command.Service<Share>()("Booked/Share", {
   error: ExportFailed,
 }) {
   static readonly layer = this.toLayer(({ day, copy }) => {
-    if (!copy)
-      return download(day).pipe(
-        Effect.catchTag("UnknownError", () => Effect.fail(new ExportFailed({ reason: "Couldn’t create the PNG." }))),
-      )
+    if (!copy) return download(day)
     // Begin writing during the click. ClipboardItem accepts a pending Blob.
     return Effect.tryPromise({
       try: () => navigator.clipboard.write([new ClipboardItem({ "image/png": png(day) })]),
