@@ -10,7 +10,12 @@
     "build:production": "bun run build --base=https://booked.christianrotzoll.com/",
     "deploy": "cf deploy dist",
     "preview": "vite preview",
-    "test": "bun test",
+    "fmt": "oxfmt .",
+    "lint": "oxlint --type-aware --deny-warnings .",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test && bun run test:tear --seed 23 --runs 100",
+    "test:tear": "bun run --bun tear test tests/*.tear.ts",
+    "check": "oxfmt --check . && bun run lint && bun run typecheck && bun run test && bun run test:e2e && bun run build:production",
     "test:e2e": "playwright test",
     "test:explore": "node tests/bombadil/run.ts"
   },
