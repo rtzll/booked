@@ -3,6 +3,11 @@ import * as fc from "fast-check"
 import { adjust, height, layout, nextEvent, put, selectRange, width, type Day } from "../src/calendar"
 import { defaults } from "../src/examples"
 
+const seed = Number(process.env.PBT_SEED ?? 23)
+// The stress run raises every case count.
+const scale = Number(process.env.PBT_SCALE ?? 1)
+fc.configureGlobal({ seed })
+
 const crop = fc.integer({ min: 0, max: 23 }).chain(first =>
   fc.integer({ min: first + 1, max: 24 }).map(
     last =>
@@ -15,7 +20,7 @@ const crop = fc.integer({ min: 0, max: 23 }).chain(first =>
   ),
 )
 const pointer = fc.integer({ min: -1440, max: 2880 })
-const grid = { numRuns: 1000 }
+const grid = { numRuns: 1000 * scale }
 
 test("dragging either direction selects the same whole quarters inside the crop", () => {
   void fc.assert(

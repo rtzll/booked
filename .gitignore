@@ -7,5 +7,6 @@ dist/
 .env
 .env.*
 test-results/
+.tear/
 playwright-report/
 .cache/
