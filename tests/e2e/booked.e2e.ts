@@ -435,6 +435,8 @@ test("failed PNG encoding cleans up the canvas and re-enables export", async ({ 
 
 test("a focused export button doesn’t delay PNG encoding", async ({ page }) => {
   await page.evaluate(() => {
+    // Called with the original receiver below.
+    // oxlint-disable-next-line typescript/unbound-method
     const encode = HTMLCanvasElement.prototype.toBlob
     HTMLCanvasElement.prototype.toBlob = function (callback, ...rest) {
       const start = performance.now()
@@ -460,6 +462,8 @@ test("an obsolete font request cannot stall the latest preview", async ({ page }
   await page.evaluate(() => {
     // WebKit can collect the document.fonts wrapper, along with anything
     // assigned to it. Patch the prototype, which stays put.
+    // Called with the original receiver below.
+    // oxlint-disable-next-line typescript/unbound-method
     const load = FontFaceSet.prototype.load
     FontFaceSet.prototype.load = function (font, text) {
       if (!text?.includes("HOLD")) return load.call(this, font, text)

@@ -10,7 +10,6 @@ import {
   layout,
   nextEvent,
   palette,
-  perHour,
   top,
   units,
   width,

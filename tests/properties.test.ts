@@ -18,7 +18,7 @@ const pointer = fc.integer({ min: -1440, max: 2880 })
 const grid = { numRuns: 1000 }
 
 test("dragging either direction selects the same whole quarters inside the crop", () => {
-  fc.assert(
+  void fc.assert(
     fc.property(crop, pointer, pointer, (day, a, b) => {
       const event = selectRange(day, a, b)
       expect(event).toEqual(selectRange(day, b, a))
@@ -34,7 +34,7 @@ test("dragging either direction selects the same whole quarters inside the crop"
 
 const mode = fc.constantFrom("move", "copy", "start", "end")
 test("adjustments preserve the opposite edge or duration and respect midnight", () => {
-  fc.assert(
+  void fc.assert(
     fc.property(crop, pointer, pointer, mode, fc.integer({ min: -96, max: 96 }), (day, a, b, action, steps) => {
       const event = selectRange(day, a, b)
       const result = adjust(put(day, event), event.id, steps * 15, action)
@@ -56,7 +56,7 @@ test("adjustments preserve the opposite edge or duration and respect midnight", 
 
 const slot = fc.integer({ min: 0, max: 95 })
 test("each overlapping event has an exposed edge and fits within the exported day", () => {
-  fc.assert(
+  void fc.assert(
     fc.property(fc.array(fc.tuple(slot, slot), { maxLength: 40 }), intervals => {
       const full = { ...defaults.drafts[0], from: 0, to: 1440 }
       const events = intervals.map(([a, b], id) => ({
