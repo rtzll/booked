@@ -37,14 +37,20 @@ Open the URL Vite prints. Copying images requires localhost or HTTPS and clipboa
 
 ## Check the app
 
+With [just](https://github.com/casey/just), `just setup` installs the locked dependencies and test browsers, then:
+
 ```sh
-bun test
-bun run build
-bunx playwright install --only-shell chromium webkit
-bun run test:e2e
+just check      # format, lint, types, seeded tests, browser tests and production build (what CI runs)
+just fmt        # write formatting
+just stress 42  # ten times the property cases and 2,500 Tear sequences from this seed
+just dry-run    # production build and deployment package, without publishing
 ```
 
-Bun runs the unit and Effect UI tests plus 3,000 [fast-check cases](tests/properties.test.ts) covering selection, moving, copying, resizing and overlapping events. A failure includes a small reproducer, seed and path.
+Each recipe forwards to a script in [package.json](package.json), so `bun run check` works without just.
+
+Bun runs the unit and Effect UI tests plus 3,000 [fast-check cases](tests/properties.test.ts) covering selection, moving, copying, resizing and overlapping events. A failure includes a small reproducer, seed and path. The seed is fixed; set `PBT_SEED` to try another.
+
+A [Tear simulation](tests/editor.tear.ts) drives the editor in two tabs sharing storage that can fill up at any time. It checks history, previews, reloads and that saving merges only the calendars a tab edited. A failing sequence is shrunk and printed with a replay command.
 
 The build type-checks the app and tests, then writes a static site to `dist/`. Playwright runs a production preview on port 4196, exercises editing and persistence in desktop Chromium and mobile WebKit, and compares decoded PNG pixels against the preview. A separate visual test compares the opening day to [the saved sample](docs/no-meeting-monday.png), allowing for small differences in how browsers draw text. Clipboard tests substitute a local receiver so they leave your clipboard alone.
 
@@ -68,15 +74,14 @@ The [layout](src/calendar.ts) supplies both the clickable regions and the [canva
 
 ## Deployment
 
-[GitHub Actions](.github/workflows/test.yml) runs the tests and production build on pull requests and pushes to `main`. Failed browser tests save traces as CI artifacts.
+[GitHub Actions](.github/workflows/test.yml) runs `bun run check` on pull requests and pushes to `main`. Failed browser tests save traces as CI artifacts.
 
 The production build uses absolute URLs for the [Open Graph card](public/og.png) and [X card](public/og-x.png). For a fork, change the Worker name and domain in [cloudflare.config.ts](cloudflare.config.ts), the production URL in [package.json](package.json), and the link above.
 
 Check the production build and deployment package locally without publishing anything.
 
 ```sh
-bun test && bun run build:production
-bun run deploy --dry-run
+just dry-run
 ```
 
 [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) watches `main`. On each push, Cloudflare runs `bun test && bun run build:production`, then `bun run deploy` publishes only the static files in `dist/` to [booked.christianrotzoll.com](https://booked.christianrotzoll.com/).
