@@ -37,14 +37,22 @@ function lost(s: State, before: Day, after: Day) {
 }
 
 export const App = Html.component({
-  name: "Booked", props: Library, model: State, message: Msg,
+  name: "Booked",
+  props: Library,
+  model: State,
+  message: Msg,
 }).make({
   init: ({ props }) => ({ library: props, past: [], future: [], notice: "", editor: null, drag: null }),
   subscriptions: ({ model }) => [!model.editor && !model.drag && historyKeys],
   update: {
-    Choose: ($, { index }) => $.model.library.current === index ? $.model : $.evolve({
-      library: { ...$.model.library, current: index }, past: [], future: [],
-    }),
+    Choose: ($, { index }) =>
+      $.model.library.current === index
+        ? $.model
+        : $.evolve({
+            library: { ...$.model.library, current: index },
+            past: [],
+            future: [],
+          }),
     Event: ($, { event }) => $.evolve({ editor: Editor.Event({ event }) }),
     Settings: ($, { day }) => $.evolve({ editor: Editor.Settings({ day }) }),
     Drag: ($, { id, offset, mode }) => $.evolve({ drag: Gesture.Adjust({ id, offset, mode }) }),
@@ -52,9 +60,10 @@ export const App = Html.component({
       const day = adjust(current($.model), id, offset, mode)
       return day === current($.model) ? $.model : $.set(edit($.model, day)).run(reveal(id))
     },
-    SelectRange: ($, { anchor, cursor }) => $.evolve({
-      drag: Gesture.Create({ event: selectRange(current($.model), anchor, cursor) }),
-    }),
+    SelectRange: ($, { anchor, cursor }) =>
+      $.evolve({
+        drag: Gesture.Create({ event: selectRange(current($.model), anchor, cursor) }),
+      }),
     Drop: ({ model }) => {
       if (model.drag?._tag === "Create") {
         return { ...model, drag: null, editor: Editor.Event({ event: model.drag.event }) }
@@ -82,8 +91,9 @@ export const App = Html.component({
       const duration = event.end - event.start
       const start = event.end + duration <= 1440 ? event.end : Math.max(0, event.start - duration)
       const { id } = nextEvent(current($.model))
-      return $.evolve({ editor: Editor.Event({ event: { ...event, id, start, end: start + duration } }) })
-        .run(focus(EventTitle))
+      return $.evolve({ editor: Editor.Event({ event: { ...event, id, start, end: start + duration } }) }).run(
+        focus(EventTitle),
+      )
     },
     ToggleDark: ({ model }) => edit(model, { ...current(model), dark: !current(model).dark }),
     Reset: $ => {
@@ -106,12 +116,15 @@ export const App = Html.component({
       const ref = shortcut ? lost(s, current(s), day) : null
       return ref ? next.run(recover.make({ ref })) : next
     },
-    Export: ($, { copy }) => $.evolve({ notice: "" }).run(
-      Share.make({ day: current($.model), copy }).pipe(Command.match({
-        onSuccess: text => Msg.Notice({ text }),
-        onFailure: error => Msg.Notice({ text: error.reason }),
-      })),
-    ),
+    Export: ($, { copy }) =>
+      $.evolve({ notice: "" }).run(
+        Share.make({ day: current($.model), copy }).pipe(
+          Command.match({
+            onSuccess: text => Msg.Notice({ text }),
+            onFailure: error => Msg.Notice({ text: error.reason }),
+          }),
+        ),
+      ),
     Notice: ($, { text }) => $.evolve({ notice: text }).run(dismiss.make()),
     Dismiss: $ => $.evolve({ notice: "" }),
   },

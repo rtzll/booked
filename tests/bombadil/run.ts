@@ -20,13 +20,23 @@ await build({ logLevel: "warn" })
 const server = await preview({ preview: { host: "127.0.0.1", port: 4197, strictPort: true } })
 try {
   console.log("Trace:", trace)
-  const child = spawn("bombadil", [
-    "browser", "test", "--headless", "--output-path", trace,
-    ...(mobile ? ["--width", "390", "--height", "844"] : []),
-    ...(values.reproduce ? ["--reproduce", values.reproduce]
-      : ["--time-limit", values.duration ?? "60s", "--exit-on-violation"]),
-    server.resolvedUrls!.local[0], "tests/bombadil/editor.ts",
-  ], { stdio: "inherit" })
+  const child = spawn(
+    "bombadil",
+    [
+      "browser",
+      "test",
+      "--headless",
+      "--output-path",
+      trace,
+      ...(mobile ? ["--width", "390", "--height", "844"] : []),
+      ...(values.reproduce
+        ? ["--reproduce", values.reproduce]
+        : ["--time-limit", values.duration ?? "60s", "--exit-on-violation"]),
+      server.resolvedUrls!.local[0],
+      "tests/bombadil/editor.ts",
+    ],
+    { stdio: "inherit" },
+  )
   const [code] = await once(child, "exit")
   process.exitCode = code ?? 1
   if (code === 0 && !values["keep-trace"]) await unlink(trace)

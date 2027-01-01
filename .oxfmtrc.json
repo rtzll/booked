@@ -1,0 +1,6 @@
+{
+  "semi": false,
+  "arrowParens": "avoid",
+  "printWidth": 120,
+  "ignorePatterns": ["dist/", "test-results/", "playwright-report/", ".tear/", ".cache/"]
+}

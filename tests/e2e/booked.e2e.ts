@@ -49,7 +49,7 @@ test("start blank, add, duplicate, cancel and delete", async ({ page }) => {
 
 test("dragging snaps to 15 minutes without opening an editor", async ({ page }) => {
   const box = (await item(page, 1).boundingBox())!
-  const hour = (await page.locator(".sheet").boundingBox())!.width * 100 / 948
+  const hour = ((await page.locator(".sheet").boundingBox())!.width * 100) / 948
   await page.mouse.move(box.x + 12, box.y + 6)
   await page.mouse.down()
   await page.mouse.move(box.x + 12, box.y + 6 - hour, { steps: 8 })
@@ -92,7 +92,8 @@ async function comparePreview(page: Page, png: Buffer) {
     const actual = ctx.getImageData(0, 0, canvas.width, canvas.height).data
     const expected = el.getContext("2d")!.getImageData(0, 0, el.width, el.height).data
     if (canvas.width !== el.width || canvas.height !== el.height) throw new Error("Calendar crop changed")
-    let changed = 0, delta = 0
+    let changed = 0,
+      delta = 0
     for (let i = 0; i < actual.length; i++) {
       if (actual[i] !== expected[i]) changed++
       delta += Math.abs(actual[i] - expected[i])
@@ -126,13 +127,15 @@ test("clipboard failure leaves the PNG option available", async ({ page }) => {
 
 test("copy sends the original crop as a PNG to the clipboard", async ({ page }) => {
   await page.evaluate(() => {
-    Object.defineProperty(navigator, "clipboard", { value: {
-      async write(items: ClipboardItem[]) {
-        const image = await items[0].getType("image/png")
-        const bytes = new DataView(await image.arrayBuffer())
-        document.body.dataset.copied = [image.type, bytes.getUint32(16), bytes.getUint32(20)].join(" ")
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        async write(items: ClipboardItem[]) {
+          const image = await items[0].getType("image/png")
+          const bytes = new DataView(await image.arrayBuffer())
+          document.body.dataset.copied = [image.type, bytes.getUint32(16), bytes.getUint32(20)].join(" ")
+        },
       },
-    } })
+    })
   })
   await button(page, "Copy").click()
   await expect(page.getByRole("status")).toHaveText("Image copied")
@@ -287,12 +290,12 @@ test("moving an event with the keyboard keeps it on screen", async ({ page }) =>
   for (let i = 0; i < 24; i++) await page.keyboard.press("ArrowDown")
   await expect(item(page, 8)).toBeFocused()
   // Scrolling lands on whole pixels, so allow a clipped edge.
-  await expect(item(page, 8)).toBeInViewport({ ratio: .95 })
+  await expect(item(page, 8)).toBeInViewport({ ratio: 0.95 })
 })
 
 async function drawTime(page: Page, start: number, end: number) {
   const box = (await page.locator('[data-slot="540"]').boundingBox())!
-  const at = (minute: number) => box.y + (minute - 540) * box.height / 30 + 1
+  const at = (minute: number) => box.y + ((minute - 540) * box.height) / 30 + 1
   const x = box.x + box.width / 2
   await page.mouse.move(x, at(start))
   await page.mouse.down()
@@ -339,12 +342,12 @@ async function dragEvent(page: Page, id: number, part: "start" | "end" | "body",
   const event = item(page, id)
   const target = part === "body" ? event : event.locator('[data-edge="' + part + '"]')
   const box = (await target.boundingBox())!
-  const hour = (await page.locator(".sheet").boundingBox())!.width * 100 / 948
+  const hour = ((await page.locator(".sheet").boundingBox())!.width * 100) / 948
   const x = box.x + box.width / 2
   const y = box.y + box.height / 2
   await page.mouse.move(x, y)
   await page.mouse.down()
-  await page.mouse.move(x, y + minutes * hour / 60, { steps: 10 })
+  await page.mouse.move(x, y + (minutes * hour) / 60, { steps: 10 })
 }
 
 test("resize both edges of an inset event, undo and persist the result", async ({ page }) => {
@@ -406,9 +409,13 @@ test("keyboard adjustments move and resize the focused event in 15-minute steps"
 })
 
 test("blocked local storage still allows editing and warns on the first change", async ({ page }) => {
-  await page.addInitScript(() => Object.defineProperty(window, "localStorage", {
-    get() { throw new DOMException("Blocked", "SecurityError") },
-  }))
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new DOMException("Blocked", "SecurityError")
+      },
+    }),
+  )
   await page.reload()
   await expect(page.getByRole("main").getByRole("status", { includeHidden: true })).toHaveText("")
   await button(page, "Dark mode").click()
@@ -417,7 +424,9 @@ test("blocked local storage still allows editing and warns on the first change",
 })
 
 test("failed PNG encoding cleans up the canvas and re-enables export", async ({ page }) => {
-  await page.evaluate(() => { HTMLCanvasElement.prototype.toBlob = callback => callback(null) })
+  await page.evaluate(() => {
+    HTMLCanvasElement.prototype.toBlob = callback => callback(null)
+  })
   await button(page, "Download PNG").click()
   await expect(page.getByRole("status")).toHaveText("Couldn’t create the PNG.")
   await expect(page.locator("body > canvas")).toHaveCount(0)
@@ -427,12 +436,16 @@ test("failed PNG encoding cleans up the canvas and re-enables export", async ({ 
 test("a focused export button doesn’t delay PNG encoding", async ({ page }) => {
   await page.evaluate(() => {
     const encode = HTMLCanvasElement.prototype.toBlob
-    HTMLCanvasElement.prototype.toBlob = function(callback, ...rest) {
+    HTMLCanvasElement.prototype.toBlob = function (callback, ...rest) {
       const start = performance.now()
-      encode.call(this, blob => {
-        document.body.dataset.encoded = String(Math.round(performance.now() - start))
-        callback(blob)
-      }, ...rest)
+      encode.call(
+        this,
+        blob => {
+          document.body.dataset.encoded = String(Math.round(performance.now() - start))
+          callback(blob)
+        },
+        ...rest,
+      )
     }
   })
   const download = page.waitForEvent("download")
@@ -448,7 +461,7 @@ test("an obsolete font request cannot stall the latest preview", async ({ page }
     // WebKit can collect the document.fonts wrapper, along with anything
     // assigned to it. Patch the prototype, which stays put.
     const load = FontFaceSet.prototype.load
-    FontFaceSet.prototype.load = function(font, text) {
+    FontFaceSet.prototype.load = function (font, text) {
       if (!text?.includes("HOLD")) return load.call(this, font, text)
       document.body.dataset.waiting = "true"
       return new Promise(() => {})
@@ -465,11 +478,13 @@ test("an obsolete font request cannot stall the latest preview", async ({ page }
 test("action labels fit on one line across the compact phone breakpoint", async ({ page }) => {
   for (const width of [320, 390, 391, 393, 400, 412]) {
     await page.setViewportSize({ width, height: 844 })
-    const fits = await page.locator(".actions button").evaluateAll(buttons => buttons.every(button => {
-      const label = document.createRange()
-      label.selectNodeContents(button.lastChild!)
-      return label.getClientRects().length <= 1 && button.scrollWidth <= button.clientWidth
-    }))
+    const fits = await page.locator(".actions button").evaluateAll(buttons =>
+      buttons.every(button => {
+        const label = document.createRange()
+        label.selectNodeContents(button.lastChild!)
+        return label.getClientRects().length <= 1 && button.scrollWidth <= button.clientWidth
+      }),
+    )
     expect(fits, "Action labels at " + width + "px").toBe(true)
   }
 })
@@ -494,7 +509,9 @@ test("a full day with a long Unicode title survives reload and exports as shown"
 
 test("the calendar is usable while fonts are in flight", async ({ page }) => {
   let resume!: () => void
-  const pause = new Promise<void>(resolve => { resume = resolve })
+  const pause = new Promise<void>(resolve => {
+    resume = resolve
+  })
   await page.route("**/*.woff2", async route => {
     await pause
     await route.continue()
@@ -514,7 +531,13 @@ test("the calendar is usable while fonts are in flight", async ({ page }) => {
 })
 
 test("the opening day, controls and examples stay in view when rotating a short screen", async ({ page }) => {
-  for (const [width, height] of [[320, 568], [568, 320], [375, 667], [844, 390], [1280, 720]]) {
+  for (const [width, height] of [
+    [320, 568],
+    [568, 320],
+    [375, 667],
+    [844, 390],
+    [1280, 720],
+  ]) {
     await page.setViewportSize({ width, height })
     for (const selector of [".sheet", "header", ".actions", "nav"]) {
       await expect(page.locator(selector)).toBeInViewport({ ratio: 1 })
@@ -551,13 +574,15 @@ test.describe("touch gestures", () => {
     async function swipe(selector: string, minutes: number, hold = false, cancel = false) {
       const target = page.locator(selector).first()
       const box = (await target.boundingBox())!
-      const hour = (await page.locator(".sheet").boundingBox())!.width * 100 / 948
-      const x = box.x + box.width / 2, y = box.y + box.height / 2
+      const hour = ((await page.locator(".sheet").boundingBox())!.width * 100) / 948
+      const x = box.x + box.width / 2,
+        y = box.y + box.height / 2
       await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] })
       if (hold) await expect(page.locator("[data-held]")).toHaveCount(1)
       for (let step = 1; step <= 6; step++) {
         await client.send("Input.dispatchTouchEvent", {
-          type: "touchMove", touchPoints: [{ x, y: y + hour * minutes / 60 * step / 6 }],
+          type: "touchMove",
+          touchPoints: [{ x, y: y + (((hour * minutes) / 60) * step) / 6 }],
         })
       }
       await client.send("Input.dispatchTouchEvent", { type: cancel ? "touchCancel" : "touchEnd", touchPoints: [] })

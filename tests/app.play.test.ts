@@ -9,14 +9,18 @@ import { defaults } from "../src/examples"
 import { ExportFailed, Share } from "../src/share"
 
 const host = Layer.mergeAll(
-  TestHost.layer(), KeyValueStore.layerMemory, TestClock.layer(),
-  Share.toLayer(({ copy }) => copy
-    ? Effect.fail(new ExportFailed({ reason: "Clipboard blocked" }))
-    : Effect.sleep("1 second").pipe(Effect.as("PNG downloaded"))),
+  TestHost.layer(),
+  KeyValueStore.layerMemory,
+  TestClock.layer(),
+  Share.toLayer(({ copy }) =>
+    copy
+      ? Effect.fail(new ExportFailed({ reason: "Clipboard blocked" }))
+      : Effect.sleep("1 second").pipe(Effect.as("PNG downloaded")),
+  ),
 )
 
 test("a download after a failed copy locks both buttons and gets a fresh notice timer", () =>
-  Effect.gen(function*() {
+  Effect.gen(function* () {
     const play = yield* HtmlPlay.make(App, defaults)
     const copy = HtmlLocator.role("button", { name: "Copy" })
     const download = HtmlLocator.role("button", { name: "Download PNG" })

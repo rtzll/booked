@@ -1,9 +1,8 @@
 {
   "name": "booked",
+  "private": true,
   "description": "Make a fake calendar for the group chat and save it as a PNG.",
   "license": "MIT",
-  "private": true,
-  "packageManager": "bun@1.5.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -35,5 +34,6 @@
   },
   "overrides": {
     "ws": "8.23.4"
-  }
+  },
+  "packageManager": "bun@1.5.0"
 }

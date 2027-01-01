@@ -14,18 +14,33 @@ export const Gesture = UiSchema.TaggedEnum({
 })
 
 export const State = Schema.Struct({
-  library: Library, past: Schema.Array(Day), future: Schema.Array(Day), notice: Schema.String,
-  editor: Schema.NullOr(Editor), drag: Schema.NullOr(Gesture),
+  library: Library,
+  past: Schema.Array(Day),
+  future: Schema.Array(Day),
+  notice: Schema.String,
+  editor: Schema.NullOr(Editor),
+  drag: Schema.NullOr(Gesture),
 })
 export type State = typeof State.Type
 
 export const Msg = UiSchema.TaggedEnum({
-  Choose: { index: Schema.Int }, ToggleDark: {}, Reset: {},
-  Undo: { shortcut: Schema.Boolean }, Redo: { shortcut: Schema.Boolean },
-  ...editors, Save: {}, Cancel: {},
-  Drag: change, Nudge: change, SelectRange: { anchor: Schema.Number, cursor: Schema.Number }, Drop: {},
-  Remove: { id: Schema.Int }, Duplicate: { event: Appointment },
-  Export: { copy: Schema.Boolean }, Notice: { text: Schema.String }, Dismiss: {},
+  Choose: { index: Schema.Int },
+  ToggleDark: {},
+  Reset: {},
+  Undo: { shortcut: Schema.Boolean },
+  Redo: { shortcut: Schema.Boolean },
+  ...editors,
+  Save: {},
+  Cancel: {},
+  Drag: change,
+  Nudge: change,
+  SelectRange: { anchor: Schema.Number, cursor: Schema.Number },
+  Drop: {},
+  Remove: { id: Schema.Int },
+  Duplicate: { event: Appointment },
+  Export: { copy: Schema.Boolean },
+  Notice: { text: Schema.String },
+  Dismiss: {},
 })
 export type H = Html.H<typeof Msg.Type>
 
@@ -35,8 +50,11 @@ export function preview(s: State) {
   const day = current(s)
   if (s.drag?._tag === "Adjust") return adjust(day, s.drag.id, s.drag.offset, s.drag.mode)
   switch (s.editor?._tag) {
-    case "Event": return put(day, s.editor.event)
-    case "Settings": return { ...s.editor.day, date: s.editor.day.date || day.date }
-    default: return day
+    case "Event":
+      return put(day, s.editor.event)
+    case "Settings":
+      return { ...s.editor.day, date: s.editor.day.date || day.date }
+    default:
+      return day
   }
 }

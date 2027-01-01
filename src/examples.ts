@@ -1,12 +1,27 @@
 import { Schema } from "effect"
 import { Day, type Color } from "./calendar"
 
-function example(name: string, date: string, from: number, to: number,
-  rows: [number, number, Color, string][], dark = false) {
+function example(
+  name: string,
+  date: string,
+  from: number,
+  to: number,
+  rows: [number, number, Color, string][],
+  dark = false,
+) {
   const day: Day = {
-    date, zone: "ET", from: from * 60, to: to * 60, dark, military: false,
+    date,
+    zone: "ET",
+    from: from * 60,
+    to: to * 60,
+    dark,
+    military: false,
     events: rows.map(([start, end, color, title], id) => ({
-      id, title, start: start * 60, end: end * 60, color,
+      id,
+      title,
+      start: start * 60,
+      end: end * 60,
+      color,
     })),
   }
   return { name, day }
@@ -24,15 +39,22 @@ export const examples = [
     [16.5, 17, "Grape", "reschedule actual work"],
     [17, 18, "Blueberry", "No meeting Monday retro"],
   ]),
-  example("Night shift", "2027-02-13", 14, 24, [
-    [14, 16, "Grape", "wake up slowly"],
-    [16, 16.5, "Tomato", "hiss at the sun"],
-    [17, 18, "Blueberry", "order blackout curtains"],
-    [18, 19, "Grape", "avoid mirrors"],
-    [19.5, 20, "Flamingo", "dentist (just the two teeth)"],
-    [20, 22, "Tomato", "dinner with a friend"],
-    [22.5, 24, "Blueberry", "turn into a bat"],
-  ], true),
+  example(
+    "Night shift",
+    "2027-02-13",
+    14,
+    24,
+    [
+      [14, 16, "Grape", "wake up slowly"],
+      [16, 16.5, "Tomato", "hiss at the sun"],
+      [17, 18, "Blueberry", "order blackout curtains"],
+      [18, 19, "Grape", "avoid mirrors"],
+      [19.5, 20, "Flamingo", "dentist (just the two teeth)"],
+      [20, 22, "Tomato", "dinner with a friend"],
+      [22.5, 24, "Blueberry", "turn into a bat"],
+    ],
+    true,
+  ),
   example("A dog’s life", "2027-03-07", 7, 17, [
     [7, 7.5, "Banana", "wake the humans"],
     [7.5, 8, "Pistachio", "breakfast"],

@@ -4,7 +4,9 @@ import { adjust, clock, duration, eventPaint, height, layout, nextEvent, put, se
 import { defaults, Library } from "../src/examples"
 
 const day = {
-  ...defaults.drafts[0], from: 540, to: 1140,
+  ...defaults.drafts[0],
+  from: 540,
+  to: 1140,
   events: [
     { ...defaults.drafts[0].events[0], start: 540, end: 660 },
     { ...defaults.drafts[0].events[1], start: 615, end: 645 },

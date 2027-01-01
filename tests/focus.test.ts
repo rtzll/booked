@@ -14,7 +14,7 @@ const event = (id: number) => EventTarget.at(String(id)).name
 
 // Which element the last update asked to focus, settling that Command.
 function focused(story: Cursor) {
-  const pending = story.pending[0] as { command: { name: string, args: { ref: { name: string } } } } | undefined
+  const pending = story.pending[0] as { command: { name: string; args: { ref: { name: string } } } } | undefined
   if (!pending) return null
   expect(pending.command.name).toBe(HtmlCommand.Focus.name)
   story.resolve(HtmlCommand.Focus, { found: true })

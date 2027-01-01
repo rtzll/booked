@@ -17,21 +17,23 @@ async function png(day: Day) {
     canvas.remove()
   }
   const blob = new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Cannot encode PNG")))
+    canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error("Cannot encode PNG"))))
   })
   // Chromium encodes in idle time. While the export button keeps focus it can
   // wait a full second for some, unless frames keep coming.
   let encoding = true
-  const frame = () => { if (encoding) requestAnimationFrame(frame) }
+  const frame = () => {
+    if (encoding) requestAnimationFrame(frame)
+  }
   frame()
-  return blob.finally(() => encoding = false)
+  return blob.finally(() => (encoding = false))
 }
 
 export class ExportFailed extends Schema.TaggedError<ExportFailed>()("ExportFailed", {
   reason: Schema.String,
 }) {}
 
-const download = Effect.fn("Booked.download")(function*(day: Day) {
+const download = Effect.fn("Booked.download")(function* (day: Day) {
   const blob = yield* Effect.tryPromise(() => png(day))
   const file = yield* Effect.try(() => new File([blob], "booked-" + day.date + ".png", { type: blob.type }))
   yield* HtmlFiles.download(file).pipe(
@@ -46,9 +48,10 @@ export class Share extends Command.Service<Share>()("Booked/Share", {
   error: ExportFailed,
 }) {
   static readonly layer = this.toLayer(({ day, copy }) => {
-    if (!copy) return download(day).pipe(
-      Effect.catchTag("UnknownError", () => Effect.fail(new ExportFailed({ reason: "Couldn’t create the PNG." }))),
-    )
+    if (!copy)
+      return download(day).pipe(
+        Effect.catchTag("UnknownError", () => Effect.fail(new ExportFailed({ reason: "Couldn’t create the PNG." }))),
+      )
     // Begin writing during the click. ClipboardItem accepts a pending Blob.
     return Effect.tryPromise({
       try: () => navigator.clipboard.write([new ClipboardItem({ "image/png": png(day) })]),

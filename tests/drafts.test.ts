@@ -5,7 +5,7 @@ import { defaults } from "../src/examples"
 import { draftKey, load, saveChanges } from "../src/drafts"
 
 test("saved calendars retain the active template and edited events", () =>
-  Effect.gen(function*() {
+  Effect.gen(function* () {
     expect(yield* load).toEqual(defaults)
     const saved = JSON.parse(JSON.stringify(defaults))
     saved.current = 1
@@ -15,7 +15,7 @@ test("saved calendars retain the active template and edited events", () =>
   }).pipe(Effect.provide(KeyValueStore.layerMemory), Effect.runPromise))
 
 test("corrupt drafts cannot break the clock, date or layout", () =>
-  Effect.gen(function*() {
+  Effect.gen(function* () {
     const store = yield* KeyValueStore.KeyValueStore
     for (const patch of [{ from: 6 }, { to: 600 }, { date: "2027-02-29" }, { events: [{}] }]) {
       const drafts = [...defaults.drafts]
@@ -30,7 +30,7 @@ test("corrupt drafts cannot break the clock, date or layout", () =>
   }).pipe(Effect.provide(KeyValueStore.layerMemory), Effect.runPromise))
 
 test("v1 drafts survive a broken current entry and follow the remaining templates", () =>
-  Effect.gen(function*() {
+  Effect.gen(function* () {
     const store = yield* KeyValueStore.KeyValueStore
     const drafts = [defaults.drafts[0], ...defaults.drafts]
     drafts[4] = { ...drafts[4], zone: "CET" }
@@ -48,11 +48,16 @@ test("v1 drafts survive a broken current entry and follow the remaining template
 test("storage failures warn once until saving succeeds again", () => {
   let writes = 0
   const blocked = KeyValueStore.layerStorage(() => ({
-    length: 0, key: () => null, removeItem: () => {}, clear: () => {},
+    length: 0,
+    key: () => null,
+    removeItem: () => {},
+    clear: () => {},
     getItem: () => null,
-    setItem: () => { if (++writes !== 3) throw new Error("Full") },
+    setItem: () => {
+      if (++writes !== 3) throw new Error("Full")
+    },
   }))
-  return Effect.gen(function*() {
+  return Effect.gen(function* () {
     expect(yield* load).toBe(defaults)
     const notices = yield* Stream.runCollect(saveChanges(defaults, Stream.make(defaults, defaults, defaults, defaults)))
     expect(notices).toHaveLength(2)
@@ -60,12 +65,14 @@ test("storage failures warn once until saving succeeds again", () => {
   }).pipe(Effect.provide(blocked), Effect.runPromise)
 })
 
-
 test("a failed edit is retried even when the next action selects another calendar", () => {
   let saved = JSON.stringify(defaults)
   let full = true
   const storage = KeyValueStore.layerStorage(() => ({
-    length: 1, key: () => draftKey, removeItem: () => {}, clear: () => {},
+    length: 1,
+    key: () => draftKey,
+    removeItem: () => {},
+    clear: () => {},
     getItem: () => saved,
     setItem: (_, value) => {
       if (full) {
@@ -75,7 +82,7 @@ test("a failed edit is retried even when the next action selects another calenda
       saved = value
     },
   }))
-  return Effect.gen(function*() {
+  return Effect.gen(function* () {
     const drafts = [...defaults.drafts]
     drafts[0] = { ...drafts[0], zone: "CET" }
     const changes = Stream.make({ current: 0, drafts }, { current: 1, drafts })

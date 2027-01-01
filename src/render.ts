@@ -21,7 +21,8 @@ export function loadFonts(day: Day) {
 function shorten(text: string, available: number, measure: (text: string) => number) {
   if (measure(text) <= available) return text
   const parts = Array.from(new Intl.Segmenter().segment(text), s => s.segment)
-  let lo = 0, hi = parts.length
+  let lo = 0,
+    hi = parts.length
   while (lo < hi) {
     const mid = Math.ceil((lo + hi) / 2)
     if (measure(parts.slice(0, mid).join("") + "…") <= available) lo = mid
@@ -75,7 +76,7 @@ export function paint(canvas: HTMLCanvasElement, day: Day, scale = 1) {
   ctx.moveTo(141, 160)
   ctx.lineTo(141, height(day))
   for (let time = day.from; time <= day.to; time += 60) {
-    const y = top + (time - day.from) / 60 * perHour
+    const y = top + ((time - day.from) / 60) * perHour
     ctx.moveTo(120, y)
     ctx.lineTo(width, y)
     label(clock(time, day.military, true), 100, y + 13, 96)
@@ -100,7 +101,7 @@ export function paint(canvas: HTMLCanvasElement, day: Day, scale = 1) {
     const compact = h < 76
     const size = h < 40 ? 27.5 : 30
     ctx.letterSpacing = "0.125px"
-    const baseline = y + (compact ? Math.round(h / 2 + size * .3) : 33)
+    const baseline = y + (compact ? Math.round(h / 2 + size * 0.3) : 33)
     const suffix = compact ? ", " + clock(event.start, day.military) : ""
     ctx.font = font(size)
     const room = w - 30 - measure(suffix)
