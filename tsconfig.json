@@ -6,6 +6,7 @@
     "moduleResolution": "Bundler",
     "types": ["vite/client", "bun"],
     "strict": true,
+    "noUncheckedIndexedAccess": true,
     "noEmit": true,
     "skipLibCheck": true
   },
