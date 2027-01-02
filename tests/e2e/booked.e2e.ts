@@ -95,8 +95,11 @@ async function comparePreview(page: Page, png: Buffer) {
     let changed = 0,
       delta = 0
     for (let i = 0; i < actual.length; i++) {
-      if (actual[i] !== expected[i]) changed++
-      delta += Math.abs(actual[i] - expected[i])
+      const a = actual[i]
+      const b = expected[i]
+      if (a === undefined || b === undefined) throw new Error(`Missing image channel at ${i}`)
+      if (a !== b) changed++
+      delta += Math.abs(a - b)
     }
     return { changed, mean: delta / (3 * canvas.width * canvas.height) }
   }, png.toString("base64"))
@@ -130,7 +133,9 @@ test("copy sends the original crop as a PNG to the clipboard", async ({ page }) 
     Object.defineProperty(navigator, "clipboard", {
       value: {
         async write(items: ClipboardItem[]) {
-          const image = await items[0].getType("image/png")
+          const [item] = items
+          if (!item) throw new Error("Missing clipboard item")
+          const image = await item.getType("image/png")
           const bytes = new DataView(await image.arrayBuffer())
           document.body.dataset.copied = [image.type, bytes.getUint32(16), bytes.getUint32(20)].join(" ")
         },
@@ -541,7 +546,7 @@ test("the opening day, controls and examples stay in view when rotating a short 
     [375, 667],
     [844, 390],
     [1280, 720],
-  ]) {
+  ] as const) {
     await page.setViewportSize({ width, height })
     for (const selector of [".sheet", "header", ".actions", "nav"]) {
       await expect(page.locator(selector)).toBeInViewport({ ratio: 1 })

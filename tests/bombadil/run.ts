@@ -19,6 +19,8 @@ await build({ logLevel: "warn" })
 // Replay requires the same origin as the original recording.
 const server = await preview({ preview: { host: "127.0.0.1", port: 4197, strictPort: true } })
 try {
+  const url = server.resolvedUrls?.local[0]
+  if (!url) throw new Error("Missing local preview URL")
   console.log("Trace:", trace)
   const child = spawn(
     "bombadil",
@@ -32,7 +34,7 @@ try {
       ...(values.reproduce
         ? ["--reproduce", values.reproduce]
         : ["--time-limit", values.duration ?? "60s", "--exit-on-violation"]),
-      server.resolvedUrls!.local[0],
+      url,
       "tests/bombadil/editor.ts",
     ],
     { stdio: "inherit" },

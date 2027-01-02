@@ -84,3 +84,15 @@ export const examples = [
 export const Library = Schema.Struct({ current: Schema.Int, drafts: Schema.Array(Day) })
 export type Library = typeof Library.Type
 export const defaults: Library = { current: 0, drafts: examples.map(e => e.day) }
+
+export function draftAt(library: Library, index: number) {
+  const day = library.drafts[index]
+  if (!day) throw new RangeError(`Missing draft at index ${index}`)
+  return day
+}
+
+export function exampleAt(index: number) {
+  const template = examples[index]
+  if (!template) throw new RangeError(`Missing example at index ${index}`)
+  return template
+}

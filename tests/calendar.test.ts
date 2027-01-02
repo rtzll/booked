@@ -1,22 +1,34 @@
 import { expect, test } from "bun:test"
 import { Schema } from "effect"
-import { adjust, clock, duration, eventPaint, height, layout, nextEvent, put, selectRange } from "../src/calendar"
+import {
+  adjust,
+  type Appointment,
+  clock,
+  duration,
+  eventPaint,
+  height,
+  layout,
+  nextEvent,
+  put,
+  selectRange,
+} from "../src/calendar"
 import { defaults, Library } from "../src/examples"
+import { requiredAt } from "./requiredAt"
 
+const monday = requiredAt(defaults.drafts, 0)
 const day = {
-  ...defaults.drafts[0],
+  ...monday,
   from: 540,
   to: 1140,
   events: [
-    { ...defaults.drafts[0].events[0], start: 540, end: 660 },
-    { ...defaults.drafts[0].events[1], start: 615, end: 645 },
-    { ...defaults.drafts[0].events[2], start: 1080, end: 1140 },
-  ],
+    { ...requiredAt(monday.events, 0), start: 540, end: 660 },
+    { ...requiredAt(monday.events, 1), start: 615, end: 645 },
+    { ...requiredAt(monday.events, 2), start: 1080, end: 1140 },
+  ] satisfies [Appointment, Appointment, Appointment],
 }
 
 test("Monday has a ten-hour crop and one inset interruption", () => {
   expect(Schema.is(Library)(defaults)).toBe(true)
-  const monday = defaults.drafts[0]
   expect(height(monday)).toBe(1264)
   const boxes = layout(monday)
   expect(boxes.filter(b => b.overlap).map(b => b.event.title)).toEqual(["got a sec?"])
@@ -67,7 +79,7 @@ test("selection snaps both endpoints, supports upward drags and stays in the vis
 })
 
 test("resizing pins the opposite edge and clamps to the visible day and 15 minutes", () => {
-  const change = (offset: number, edge: "start" | "end") => adjust(day, 1, offset, edge).events[1]
+  const change = (offset: number, edge: "start" | "end") => requiredAt(adjust(day, 1, offset, edge).events, 1)
   expect(change(-30, "start")).toMatchObject({ start: 585, end: 645 })
   expect(change(30, "end")).toMatchObject({ start: 615, end: 675 })
   expect(change(120, "start")).toMatchObject({ start: 630, end: 645 })

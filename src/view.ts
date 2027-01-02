@@ -8,7 +8,7 @@ import { Save } from "./drafts"
 import { dialog, targets } from "./editor"
 import { AddEvent, Thumbnail } from "./focus"
 import { icon, tool } from "./icons"
-import { examples } from "./examples"
+import { exampleAt } from "./examples"
 import { loadFonts, paint } from "./render"
 import { Share } from "./share"
 import { current, type H, Msg, preview, type State } from "./state"
@@ -86,7 +86,7 @@ function toolbar(h: H, s: State, day: Day) {
 function templates(h: H, s: State) {
   return h.nav.attr("aria-label", "Calendars").children(
     s.library.drafts.map((day, index) => {
-      const { name, day: original } = examples[index]
+      const { name, day: original } = exampleAt(index)
       const selected = index === s.library.current
       const blank = !day.events.length
       return h.div

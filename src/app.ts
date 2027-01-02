@@ -2,7 +2,7 @@ import { Effect } from "effect"
 import { Command } from "effect/ui"
 import { Html, HtmlSubscription } from "effect/ui/html"
 import { adjust, type Day, nextEvent, sameDay, selectRange } from "./calendar"
-import { examples, Library } from "./examples"
+import { exampleAt, Library } from "./examples"
 import { AddEvent, EventTarget, EventTitle, focus, neighbor, recover, reveal, Thumbnail } from "./focus"
 import { current, Editor, Gesture, Msg, preview, State } from "./state"
 import { Share } from "./share"
@@ -33,7 +33,7 @@ function lost(s: State, before: Day, after: Day) {
   if (removed) return neighbor(before, after, removed.id)
   if (before.from !== after.from || before.to !== after.to) return AddEvent
   const index = s.library.current
-  return sameDay(after, examples[index].day) ? Thumbnail.at(String(index)) : null
+  return sameDay(after, exampleAt(index).day) ? Thumbnail.at(String(index)) : null
 }
 
 export const App = Html.component({
@@ -98,7 +98,7 @@ export const App = Html.component({
     ToggleDark: ({ model }) => edit(model, { ...current(model), dark: !current(model).dark }),
     Reset: $ => {
       const index = $.model.library.current
-      return $.set(edit($.model, examples[index].day)).run(focus(Thumbnail.at(String(index))))
+      return $.set(edit($.model, exampleAt(index).day)).run(focus(Thumbnail.at(String(index))))
     },
     Undo: ($, { shortcut }) => {
       const s = $.model

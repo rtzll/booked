@@ -2,17 +2,19 @@ import { expect, test } from "bun:test"
 import * as fc from "fast-check"
 import { adjust, height, layout, nextEvent, put, selectRange, width, type Day } from "../src/calendar"
 import { defaults } from "../src/examples"
+import { requiredAt } from "./requiredAt"
 
 const seed = Number(process.env.PBT_SEED ?? 23)
 // The stress run raises every case count.
 const scale = Number(process.env.PBT_SCALE ?? 1)
 fc.configureGlobal({ seed })
 
+const monday = requiredAt(defaults.drafts, 0)
 const crop = fc.integer({ min: 0, max: 23 }).chain(first =>
   fc.integer({ min: first + 1, max: 24 }).map(
     last =>
       ({
-        ...defaults.drafts[0],
+        ...monday,
         from: first * 60,
         to: last * 60,
         events: [],
@@ -63,7 +65,7 @@ const slot = fc.integer({ min: 0, max: 95 })
 test("each overlapping event has an exposed edge and fits within the exported day", () => {
   void fc.assert(
     fc.property(fc.array(fc.tuple(slot, slot), { maxLength: 40 }), intervals => {
-      const full = { ...defaults.drafts[0], from: 0, to: 1440 }
+      const full = { ...monday, from: 0, to: 1440 }
       const events = intervals.map(([a, b], id) => ({
         ...nextEvent(full),
         id,

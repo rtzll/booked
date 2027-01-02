@@ -2,7 +2,7 @@ import { Effect, Layer, Option, Schema, Stream } from "effect"
 import { KeyValueStore } from "effect/persistence"
 import { Mount } from "effect/ui"
 import { type Day, sameDay } from "./calendar"
-import { defaults, Library } from "./examples"
+import { defaults, draftAt, Library } from "./examples"
 import { Msg } from "./state"
 
 export const draftKey = "booked.days.v2"
@@ -83,7 +83,7 @@ export const saveChanges = (initial: Library, changes: Stream.Stream<Library>) =
             Effect.gen(function* () {
               const latest = yield* store.get(draftKey).pipe(Effect.catchTag("SchemaError", () => Effect.succeedNone))
               const drafts = library.drafts.map((day, i) =>
-                Option.isSome(latest) && sameDay(day, previous.drafts[i]) ? latest.value.drafts[i] : day,
+                Option.isSome(latest) && sameDay(day, draftAt(previous, i)) ? draftAt(latest.value, i) : day,
               )
               yield* store.set(draftKey, { current: library.current, drafts })
               return [library, [false]] as const

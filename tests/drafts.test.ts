@@ -3,6 +3,7 @@ import { Effect, Stream } from "effect"
 import { KeyValueStore } from "effect/persistence"
 import { defaults } from "../src/examples"
 import { draftKey, load, saveChanges } from "../src/drafts"
+import { requiredAt } from "./requiredAt"
 
 test("saved calendars retain the active template and edited events", () =>
   Effect.gen(function* () {
@@ -32,8 +33,8 @@ test("corrupt drafts cannot break the clock, date or layout", () =>
 test("v1 drafts survive a broken current entry and follow the remaining templates", () =>
   Effect.gen(function* () {
     const store = yield* KeyValueStore.KeyValueStore
-    const drafts = [defaults.drafts[0], ...defaults.drafts]
-    drafts[4] = { ...drafts[4], zone: "CET" }
+    const drafts = [requiredAt(defaults.drafts, 0), ...defaults.drafts]
+    drafts[4] = { ...requiredAt(drafts, 4), zone: "CET" }
     yield* store.set(draftKey, "{")
     for (const current of [0, 4, 5]) {
       const legacy = JSON.stringify({ current, drafts })
@@ -61,7 +62,7 @@ test("storage failures warn once until saving succeeds again", () => {
     expect(yield* load).toBe(defaults)
     const notices = yield* Stream.runCollect(saveChanges(defaults, Stream.make(defaults, defaults, defaults, defaults)))
     expect(notices).toHaveLength(2)
-    expect(notices[0].text).toContain("until you reload")
+    expect(requiredAt(notices, 0).text).toContain("until you reload")
   }).pipe(Effect.provide(blocked), Effect.runPromise)
 })
 
@@ -84,7 +85,7 @@ test("a failed edit is retried even when the next action selects another calenda
   }))
   return Effect.gen(function* () {
     const drafts = [...defaults.drafts]
-    drafts[0] = { ...drafts[0], zone: "CET" }
+    drafts[0] = { ...requiredAt(drafts, 0), zone: "CET" }
     const changes = Stream.make({ current: 0, drafts }, { current: 1, drafts })
     const notices = yield* Stream.runCollect(saveChanges(defaults, changes))
     expect(notices).toHaveLength(1)

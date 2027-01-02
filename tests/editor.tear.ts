@@ -7,6 +7,7 @@ import { type Day, nextEvent, sameDay } from "../src/calendar"
 import { load, saveChanges } from "../src/drafts"
 import { defaults, type Library } from "../src/examples"
 import { current, Msg, preview, type State } from "../src/state"
+import { requiredAt } from "./requiredAt"
 
 // Two tabs share one store, which can fill up at any moment. Each tab drives the
 // real reducer and persists through the real merge and load code.
@@ -55,7 +56,7 @@ const booked = host<App_, Action, void, Snapshot>({
     if (action.op === "storage") app.store.full = !app.store.full
     else if (action.op === "reload") app.tabs[action.tab] = app.tab()
     else {
-      const tab = app.tabs[action.tab]
+      const tab = requiredAt(app.tabs, action.tab)
       const before = tab.story.model.library
       // Focus and scroll commands stay pending, as a slow render would leave them.
       for (const { command } of tab.story.current.pending) tab.story.keepPending(command)
@@ -165,14 +166,14 @@ export default test<Action, { last: Last }, { booked: typeof booked }>({
     if (action.op !== "send") {
       expect(s.stored, "reloads and quota changes never write").toEqual(before.stored)
       if (action.op === "reload") {
-        expect(s.tabs[action.tab].model.library, "a reload shows the saved drafts").toEqual(before.stored)
+        expect(requiredAt(s.tabs, action.tab).model.library, "a reload shows the saved drafts").toEqual(before.stored)
       }
       return
     }
-    const old = before.tabs[action.tab]
-    const now = s.tabs[action.tab].model
+    const old = requiredAt(before.tabs, action.tab)
+    const now = requiredAt(s.tabs, action.tab).model
     const other = 1 - action.tab
-    expect(s.tabs[other], "one tab never changes the other").toEqual(before.tabs[other])
+    expect(requiredAt(s.tabs, other), "one tab never changes the other").toEqual(requiredAt(before.tabs, other))
     const { msg } = action
     if (["Drag", "SelectRange", "Cancel", "Event", "Settings", "Duplicate"].includes(msg._tag)) {
       expect(now.library, "previews and cancels commit nothing").toEqual(old.model.library)
@@ -181,11 +182,10 @@ export default test<Action, { last: Last }, { booked: typeof booked }>({
       ctx.collect("saved")
       expect(s.stored.current, "save the selected calendar").toEqual(now.library.current)
       for (const [i, day] of now.library.drafts.entries()) {
-        const edited = !sameDay(day, old.base.drafts[i])
-        expect(s.stored.drafts[i], "merge only the drafts this tab edited").toEqual(
-          edited ? day : before.stored.drafts[i],
-        )
-        if (!edited && !sameDay(day, before.stored.drafts[i])) ctx.collect("kept the other tab's edit")
+        const edited = !sameDay(day, requiredAt(old.base.drafts, i))
+        const stored = requiredAt(before.stored.drafts, i)
+        expect(requiredAt(s.stored.drafts, i), "merge only the drafts this tab edited").toEqual(edited ? day : stored)
+        if (!edited && !sameDay(day, stored)) ctx.collect("kept the other tab's edit")
       }
     } else {
       if (!s.full) expect(now.library, "every change is saved while storage has room").toEqual(old.model.library)
@@ -202,7 +202,7 @@ export default test<Action, { last: Last }, { booked: typeof booked }>({
       expect(current(now), "redo restores the undone day").toEqual(old.model.future.at(-1)!)
     }
     if (msg._tag === "Reset") {
-      expect(current(now), "reset restores the example").toEqual(defaults.drafts[now.library.current])
+      expect(current(now), "reset restores the example").toEqual(requiredAt(defaults.drafts, now.library.current))
     }
   },
 })

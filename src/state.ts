@@ -2,7 +2,7 @@ import { Schema } from "effect"
 import { UiSchema } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { adjust, Adjustment, Appointment, Day, put } from "./calendar"
-import { Library } from "./examples"
+import { draftAt, Library } from "./examples"
 
 const editors = { Event: { event: Appointment }, Settings: { day: Day } }
 export const Editor = UiSchema.TaggedEnum(editors)
@@ -44,7 +44,7 @@ export const Msg = UiSchema.TaggedEnum({
 })
 export type H = Html.H<typeof Msg.Type>
 
-export const current = (s: State) => s.library.drafts[s.library.current]
+export const current = (s: State) => draftAt(s.library, s.library.current)
 
 export function preview(s: State) {
   const day = current(s)

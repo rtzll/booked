@@ -8,6 +8,7 @@ import { App } from "../src/app"
 import { defaults } from "../src/examples"
 import { ExportFailed, Share } from "../src/share"
 import { current, Msg } from "../src/state"
+import { requiredAt } from "./requiredAt"
 
 const host = Layer.mergeAll(
   TestHost.layer(),
@@ -30,7 +31,7 @@ test("the 51st edit evicts only the oldest undo entry", () => {
   }
   expect(story.model.past).toEqual(days.slice(1, -1))
   for (let i = 0; i < 51; i++) story.send(Msg.Undo({ shortcut: false }))
-  expect(current(story.model)).toEqual(days[1])
+  expect(current(story.model)).toEqual(requiredAt(days, 1))
   expect(story.model.past).toHaveLength(0)
   expect(story.model.future).toHaveLength(50)
 })
