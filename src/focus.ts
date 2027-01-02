@@ -9,7 +9,8 @@ export const EventTitle = Html.ref("EventTitle", "input")
 export const AddEvent = Html.ref("AddEvent", "button")
 export const Thumbnail = Html.ref("Thumbnail", "button")
 
-export const focus = (ref: Renderer.Ref<any>) => HtmlCommand.Focus.make({ ref }).pipe(Command.as(Component.noop))
+export const focus = <Node extends HTMLElement>(ref: Renderer.Ref<Node>) =>
+  HtmlCommand.Focus.make({ ref }).pipe(Command.as(Component.noop))
 
 export const reveal = (id: number) =>
   HtmlCommand.ScrollIntoView.make({ ref: EventTarget.at(String(id)), options: { block: "nearest" } }).pipe(

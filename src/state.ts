@@ -1,6 +1,6 @@
 import { Schema } from "effect"
 import { UiSchema } from "effect/ui"
-import { Html } from "effect/ui/html"
+import type { Html } from "effect/ui/html"
 import { adjust, Adjustment, Appointment, Day, put } from "./calendar"
 import { Library } from "./examples"
 
